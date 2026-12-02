@@ -1,4 +1,4 @@
-"""Comprehensive automated test suite for Jadoo Voice Engine subsystem.
+"""Comprehensive automated test suite for HeadMouseAI Voice Engine subsystem.
 
 Tests coverage:
 1. Audio capture and device availability
@@ -287,7 +287,7 @@ class TestWhisperBackend:
         assert clean_whisper_text("[BLANK_AUDIO]   \n") == ""
         assert clean_whisper_text("(applause)") == ""
         assert clean_whisper_text("<cough>") == ""
-        assert clean_whisper_text("[MUSIC] Hello Jadoo (bell dings)") == "Hello Jadoo"
+        assert clean_whisper_text("[MUSIC] Hello HeadMouse (bell dings)") == "Hello HeadMouse"
         assert clean_whisper_text("(dramatic music) नमस्ते [cough]") == "नमस्ते"
         assert clean_whisper_text("   ... ???   ") == ""
 
@@ -424,7 +424,7 @@ class TestTextInjector:
 
         # Inject Unicode text with mocked pyautogui.hotkey so it doesn't trigger physical OS paste
         with patch("pyautogui.hotkey") as mock_hotkey:
-            dictated_unicode = "नमस्ते Jadoo! यह एक टेस्ट है।"
+            dictated_unicode = "नमस्ते HeadMouse! यह एक टेस्ट है।"
             ok = injector.inject_text(dictated_unicode)
             assert ok
             mock_hotkey.assert_called_once_with("ctrl", "v")

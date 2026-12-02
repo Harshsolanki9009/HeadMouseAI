@@ -52,7 +52,7 @@ def run_groq_diagnostic(api_key: Optional[str] = None) -> Dict[str, Any]:
         GROQ_MODELS_URL,
         headers={
             "Authorization": f"Bearer {resolved_key}",
-            "User-Agent": "HeadMouseAI-Jadoo/1.0",
+            "User-Agent": "HeadMouseAI/1.0",
         },
         method="GET",
     )

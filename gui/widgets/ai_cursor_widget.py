@@ -1,6 +1,6 @@
-"""AI Cursor (HeadMouseAI) Control Card for Jadoo Dashboard.
+"""HeadMouseAI Cursor Control Card.
 
-Provides high-contrast controls for turning AI Cursor ON/OFF, pausing/resuming,
+Provides high-contrast controls for turning HeadMouse Cursor ON/OFF, pausing/resuming,
 re-centering, neutral calibration, live status badges (Camera, Face, Nose, Cursor),
 real-time sensitivity and smoothing sliders, and quick access to HeadMouseAI settings.
 """
@@ -39,7 +39,7 @@ from utils.logger import logger
 
 
 class AICursorWidget(QFrame):
-    """Dedicated Jadoo AI Cursor Control Card."""
+    """Dedicated HeadMouseAI Cursor Control Card."""
 
     sig_cursor_on = Signal()
     sig_cursor_off = Signal()
@@ -78,7 +78,7 @@ class AICursorWidget(QFrame):
         header_row = QHBoxLayout()
         header_row.setSpacing(8)
 
-        lbl_title = QLabel("✦ Jadoo AI Cursor (HeadMouseAI)")
+        lbl_title = QLabel("✦ HeadMouseAI Cursor Control")
         lbl_title.setStyleSheet(f"font-size: 13px; font-weight: 800; color: {INK_SOFT_IVORY}; letter-spacing: 0.5px;")
         header_row.addWidget(lbl_title)
         header_row.addStretch(1)

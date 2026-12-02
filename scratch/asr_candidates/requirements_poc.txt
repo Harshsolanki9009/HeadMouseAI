@@ -1,0 +1,12 @@
+# Isolated Non-Whisper ASR PoC Dependencies (Python 3.14.5, Windows 10 x64)
+# Experimental ONLY — do NOT merge into root requirements.txt until Phase 5 integration.
+cactus-compute==4.3.1
+shruti-onnx==0.2.0
+sherpa-onnx==2.0.3
+sherpa-onnx-core==2.0.3
+onnxruntime==1.32.0
+vosk==0.3.45
+soundfile==0.14.0
+numpy==2.5.5
+psutil==7.2.2
+huggingface_hub==2.5.0

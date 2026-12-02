@@ -1,4 +1,4 @@
-"""Jadoo Voice Engine subsystem for HeadMouseAI.
+"""Voice Engine subsystem for HeadMouseAI.
 
 Provides offline speech-to-text dictation, multilingual recognition (Hindi,
 English, Hinglish), voice command parsing, safe clipboard text injection,

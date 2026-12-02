@@ -583,13 +583,18 @@ class VisionWorker(QThread):
         self.mouse_controller.release_all_buttons()
         self.mouse_controller.disable()
         self.camera.close()
+        if hasattr(self, "landmarker") and self.landmarker:
+            self.landmarker.close()
 
     # ---------------- Thread-Safe Control Slots ---------------- #
     @Slot()
     def stop_tracking(self) -> None:
         """Gracefully stop worker loop and join thread."""
         self._running = False
-        self.wait(1500)
+        if self.isRunning():
+            self.wait(1500)
+        if hasattr(self, "landmarker") and self.landmarker:
+            self.landmarker.close()
 
     @Slot()
     def stop(self) -> None:

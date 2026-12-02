@@ -15,9 +15,14 @@ APP_ROOT = Path(__file__).resolve().parent
 if str(APP_ROOT) not in sys.path:
     sys.path.insert(0, str(APP_ROOT))
 
-# Windows explicit AppUserModelID for proper taskbar grouping and icon binding
+# Windows explicit AppUserModelID + Desktop/DPI affinity before Qt initialization
 try:
     import ctypes
+    ctypes.windll.shcore.SetProcessDpiAwareness(2)
+    _u32 = ctypes.windll.user32
+    _h_desk = _u32.OpenDesktopW("Default", 0, False, 0x01FF)
+    if _h_desk:
+        _u32.SetThreadDesktop(_h_desk)
     ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("HeadMouseAI.DesktopApp.1.0")
 except Exception:
     pass
@@ -48,7 +53,7 @@ def main() -> int:
     app = QApplication(sys.argv)
     app.setApplicationName("HeadMouseAI")
     app.setOrganizationName("ACROPOLIANS")
-    app.setApplicationDisplayName("HeadMouseAI — Hands-Free Vision Control & Autonomous AI Agent")
+    app.setApplicationDisplayName("HeadMouseAI — Hands-Free Vision Mouse & Accessibility Control")
 
     from PySide6.QtGui import QFont
     default_font = QFont("Segoe UI", 10)

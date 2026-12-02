@@ -1,11 +1,10 @@
-"""Performance Benchmark and Accessibility Soak Test Suite for Jadoo.
+"""Performance Benchmark and Accessibility Soak Test Suite for HeadMouseAI.
 
 Evaluates:
 1. Module startup and initialization latency.
 2. Memory consumption (Baseline RSS, Active RSS, Leak Detection).
 3. Continuous vision & tracking loop soak test (1,000 synthetic frames).
-4. Vercel agent-desktop CLI query soak test (Process lifecycle and handle cleanup).
-5. Accessibility Target Size & WCAG Contrast Verification.
+4. Accessibility Target Size & WCAG Contrast Verification.
 """
 
 from __future__ import annotations
@@ -39,8 +38,8 @@ from gui.styles import (
     INK_SILVER_GRAY,
     INK_SOFT_IVORY,
 )
-from task_agent.agent_desktop_adapter import AgentDesktopAdapter
-from voice_engine.mode_manager import JadooOperatingMode, ModeRouter
+from core.input_coordinator import InputOwnershipCoordinator
+from voice_engine.mode_manager import OperatingMode, ModeRouter
 
 
 def hex_to_relative_luminance(hex_code: str) -> float:
@@ -148,29 +147,6 @@ def test_tracking_loop_soak_memory_and_latency() -> None:
     assert rss_growth < 15.0, f"Possible memory leak detected: grew by {rss_growth:.2f} MB"
 
 
-def test_agent_desktop_process_soak() -> None:
-    """Verify multiple consecutive agent-desktop adapter queries clean up processes cleanly without handle leaks."""
-    adapter = AgentDesktopAdapter()
-    if not adapter.is_available():
-        pytest.skip("agent-desktop CLI not found")
-
-    process = psutil.Process(os.getpid())
-    initial_handles = process.num_handles() if hasattr(process, "num_handles") else 0
-
-    # Execute 5 consecutive calls
-    for _ in range(5):
-        res = adapter.execute(["status"])
-        assert res.get("ok", False) is True
-
-    time.sleep(0.5)
-    final_handles = process.num_handles() if hasattr(process, "num_handles") else 0
-
-    if hasattr(process, "num_handles"):
-        handle_diff = final_handles - initial_handles
-        # Handle accumulation should be tightly bounded (< 25)
-        assert handle_diff < 25, f"Excessive Windows handles accumulated: +{handle_diff}"
-
-
 def run_benchmark_report() -> Dict[str, str]:
     """Execute live diagnostic benchmarks and return formatted metrics."""
     metrics: Dict[str, str] = {}
@@ -180,7 +156,7 @@ def run_benchmark_report() -> Dict[str, str]:
     t0 = time.perf_counter()
     import config.settings
     import gui.styles
-    import task_agent.agent_desktop_adapter
+    import core.input_coordinator
     import voice_engine.mode_manager
     t1 = time.perf_counter()
     metrics["import_latency_ms"] = f"{(t1 - t0) * 1000.0:.1f} ms"

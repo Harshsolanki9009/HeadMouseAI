@@ -209,7 +209,7 @@ class GuiSettings:
 
 @dataclass
 class VoiceSettings:
-    """Settings for Jadoo Voice Engine offline dictation and voice commands."""
+    """Settings for Voice Engine offline/cloud dictation and voice commands."""
 
     enabled: bool = True
     device_index: Optional[int] = None
@@ -224,25 +224,13 @@ class VoiceSettings:
     auto_paste: bool = True             # Auto-paste directly into target window
     restore_clipboard: bool = True      # Restore original clipboard text after paste
     dictation_shortcut: str = "Ctrl+Shift+D"
-
-
-@dataclass
-class JadooSettings:
-    """Settings for Online Jadoo AI Assistant and Groq Cloud STT."""
-
-    enabled: bool = True
-    groq_api_key: str = ""
-    gemini_api_key: str = ""
     stt_mode: str = "cloud_first"       # "cloud_first" (Default), "auto", "cloud", "offline"
-    tts_enabled: bool = False           # Windows SAPI TTS voice reply
-    model_name: str = "gemini-2.5-flash"
-    include_screen: bool = False
-    temperature: float = 0.7
+    groq_api_key: str = ""              # In-memory session override only (never saved plaintext)
 
 
 @dataclass
 class AccessibilitySettings:
-    """Settings for Jadoo hands-free accessibility control and floating panel."""
+    """Settings for hands-free accessibility control and floating panel."""
 
     enabled: bool = True
     panel_x: int = -1
@@ -275,7 +263,6 @@ class AppSettings:
     scroll: ScrollSettings = field(default_factory=ScrollSettings)
     zoom: ZoomSettings = field(default_factory=ZoomSettings)
     voice: VoiceSettings = field(default_factory=VoiceSettings)
-    jadoo: JadooSettings = field(default_factory=JadooSettings)
     accessibility: AccessibilitySettings = field(default_factory=AccessibilitySettings)
 
     @classmethod
@@ -299,7 +286,6 @@ class AppSettings:
                     scroll=_instantiate_dataclass(ScrollSettings, data.get("scroll", {})),
                     zoom=_instantiate_dataclass(ZoomSettings, data.get("zoom", {})),
                     voice=_instantiate_dataclass(VoiceSettings, data.get("voice", {})),
-                    jadoo=_instantiate_dataclass(JadooSettings, data.get("jadoo", {})),
                     accessibility=_instantiate_dataclass(AccessibilitySettings, data.get("accessibility", {})),
                 )
                 val_errors = inst.validate()
@@ -316,6 +302,9 @@ class AppSettings:
     def save(self, config_path: Path | str | None = None) -> None:
         """Save settings to config.toml (or target path) as TOML."""
         target_file = Path(config_path) if config_path else SETTINGS_FILE
+        voice_data = dict(self.voice.__dict__)
+        # Never persist plaintext API keys in config.toml
+        voice_data["groq_api_key"] = ""
         data = {
             "camera": self.camera.__dict__,
             "tracking": self.tracking.__dict__,
@@ -325,8 +314,7 @@ class AppSettings:
             "gui": self.gui.__dict__,
             "scroll": self.scroll.__dict__,
             "zoom": self.zoom.__dict__,
-            "voice": self.voice.__dict__,
-            "jadoo": self.jadoo.__dict__,
+            "voice": voice_data,
             "accessibility": self.accessibility.__dict__,
         }
         with open(target_file, "w", encoding="utf-8") as f:
@@ -402,13 +390,8 @@ class AppSettings:
             errors.append(f"Voice silence duration out of range [0.2, 5.0]: {v.silence_duration_s}")
         if not _is_valid_num(v.min_speech_duration_s) or not (0.1 <= v.min_speech_duration_s <= 3.0):
             errors.append(f"Voice min speech duration out of range [0.1, 3.0]: {v.min_speech_duration_s}")
-
-        # Jadoo
-        j = self.jadoo
-        if j.stt_mode not in ("cloud_first", "auto", "cloud", "offline"):
-            errors.append(f"Invalid STT mode: {j.stt_mode}")
-        if not _is_valid_num(j.temperature) or not (0.0 <= j.temperature <= 2.0):
-            errors.append(f"Jadoo temperature out of range [0.0, 2.0]: {j.temperature}")
+        if v.stt_mode not in ("cloud_first", "auto", "cloud", "offline"):
+            errors.append(f"Invalid STT mode: {v.stt_mode}")
 
         return errors
 
@@ -423,7 +406,7 @@ class AppSettings:
         self.scroll = ScrollSettings()
         self.zoom = ZoomSettings()
         self.voice = VoiceSettings()
-        self.jadoo = JadooSettings()
+        self.accessibility = AccessibilitySettings()
         self.save()
 
     def save_profile(self, target_path: Path | str) -> bool:

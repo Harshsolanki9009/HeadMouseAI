@@ -1,0 +1,72 @@
+[
+  {
+    "id": "repo_english",
+    "category": "repo_english",
+    "orig_path": "C:\\Users\\Admin\\HeadMouseAI\\scratch\\test_audio\\english_sample.wav",
+    "wav_16k": "C:\\Users\\Admin\\HeadMouseAI\\scratch\\asr_candidates\\test_audio\\repo_english_16k.wav",
+    "ref": "Hello world, this is a test of hands free voice typing using Whisper."
+  },
+  {
+    "id": "repo_hindi_sapi",
+    "category": "repo_hindi_sapi",
+    "orig_path": "C:\\Users\\Admin\\HeadMouseAI\\scratch\\test_audio\\hindi_sample.wav",
+    "wav_16k": "C:\\Users\\Admin\\HeadMouseAI\\scratch\\asr_candidates\\test_audio\\repo_hindi_sapi_16k.wav",
+    "ref": "Namaste, main HeadMouseAI voice typing ka prayog kar raha hoon."
+  },
+  {
+    "id": "repo_hinglish_sapi",
+    "category": "repo_hinglish_sapi",
+    "orig_path": "C:\\Users\\Admin\\HeadMouseAI\\scratch\\test_audio\\hinglish_sample.wav",
+    "wav_16k": "C:\\Users\\Admin\\HeadMouseAI\\scratch\\asr_candidates\\test_audio\\repo_hinglish_sapi_16k.wav",
+    "ref": "Sir mujhe kal college nahi aana because I am not feeling well."
+  },
+  {
+    "id": "sapi_en_dictation_long",
+    "category": "english_long",
+    "orig_path": "C:\\Users\\Admin\\HeadMouseAI\\scratch\\asr_candidates\\test_audio\\sapi_en_dictation_long_16k.wav",
+    "wav_16k": "C:\\Users\\Admin\\HeadMouseAI\\scratch\\asr_candidates\\test_audio\\sapi_en_dictation_long_16k.wav",
+    "ref": "Good morning everyone, please open the browser, check the weather forecast, and copy the project status notes into a new document before noon."
+  },
+  {
+    "id": "human_hi_short",
+    "category": "hindi_human_short",
+    "orig_path": "C:\\Users\\Admin\\HeadMouseAI\\scratch\\asr_candidates\\test_audio\\human_hi_short_16k.wav",
+    "wav_16k": "C:\\Users\\Admin\\HeadMouseAI\\scratch\\asr_candidates\\test_audio\\human_hi_short_16k.wav",
+    "ref": "पत्रिका: रंगकर्म की फिक्र"
+  },
+  {
+    "id": "human_hi_loanword",
+    "category": "hindi_human",
+    "orig_path": "C:\\Users\\Admin\\HeadMouseAI\\scratch\\asr_candidates\\test_audio\\human_hi_loanword_16k.wav",
+    "wav_16k": "C:\\Users\\Admin\\HeadMouseAI\\scratch\\asr_candidates\\test_audio\\human_hi_loanword_16k.wav",
+    "ref": "मैं तुम्हें तुम्हारे होमवर्क के साथ मदद करना चाहता हूँ।"
+  },
+  {
+    "id": "human_hi_long",
+    "category": "hindi_human_long",
+    "orig_path": "C:\\Users\\Admin\\HeadMouseAI\\scratch\\asr_candidates\\test_audio\\human_hi_long_16k.wav",
+    "wav_16k": "C:\\Users\\Admin\\HeadMouseAI\\scratch\\asr_candidates\\test_audio\\human_hi_long_16k.wav",
+    "ref": "एंजेलो मैथ्यूज श्रीलंका के टेस्ट, वनडे कप्तान बने"
+  },
+  {
+    "id": "human_en_in_1",
+    "category": "english_in_human",
+    "orig_path": "C:\\Users\\Admin\\HeadMouseAI\\scratch\\asr_candidates\\test_audio\\human_en_in_1_16k.wav",
+    "wav_16k": "C:\\Users\\Admin\\HeadMouseAI\\scratch\\asr_candidates\\test_audio\\human_en_in_1_16k.wav",
+    "ref": "It might be in this writer's top ten!"
+  },
+  {
+    "id": "human_en_in_2",
+    "category": "english_in_human",
+    "orig_path": "C:\\Users\\Admin\\HeadMouseAI\\scratch\\asr_candidates\\test_audio\\human_en_in_2_16k.wav",
+    "wav_16k": "C:\\Users\\Admin\\HeadMouseAI\\scratch\\asr_candidates\\test_audio\\human_en_in_2_16k.wav",
+    "ref": "A Remixed and Remastered edition of Sluggo!"
+  },
+  {
+    "id": "human_hinglish_spliced",
+    "category": "hinglish_human_spliced",
+    "orig_path": "C:\\Users\\Admin\\HeadMouseAI\\scratch\\asr_candidates\\test_audio\\human_hinglish_spliced_16k.wav",
+    "wav_16k": "C:\\Users\\Admin\\HeadMouseAI\\scratch\\asr_candidates\\test_audio\\human_hinglish_spliced_16k.wav",
+    "ref": "पत्रिका: रंगकर्म की फिक्र A Remixed and Remastered edition of Sluggo!"
+  }
+]

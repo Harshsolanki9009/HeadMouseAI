@@ -19,11 +19,6 @@ import numpy as np
 import pytest
 from PySide6.QtWidgets import QApplication
 
-# Ensure QApplication exists for GUI testing
-app = QApplication.instance()
-if app is None:
-    app = QApplication([])
-
 from config.settings import (
     AppSettings,
     EyeBlinkSettings,
@@ -285,7 +280,7 @@ def test_settings_persistence_and_reset_to_defaults(tmp_path: Path):
 # ===================================================================== #
 # 6. CALIBRATION WIZARD UI & WORKFLOW TESTS
 # ===================================================================== #
-def test_calibration_wizard_step_transitions_and_sampling():
+def test_calibration_wizard_step_transitions_and_sampling(qapp):
     """Verify CalibrationWizard transitions through guided steps and collects valid data."""
     with patch("core.camera.cv2.VideoCapture"), patch("core.face_landmarker.tasks.vision.FaceLandmarker.create_from_options"):
         worker = VisionWorker()
@@ -347,11 +342,11 @@ def test_calibration_wizard_step_transitions_and_sampling():
 
         wizard.close()
         wizard.deleteLater()
-        app.processEvents()
+        qapp.processEvents()
         worker.stop()
 
 
-def test_calibration_wizard_cancellation_safety():
+def test_calibration_wizard_cancellation_safety(qapp):
     """Verify cancelling wizard completely discards candidates without modifying active baselines."""
     with patch("core.camera.cv2.VideoCapture"), patch("core.face_landmarker.tasks.vision.FaceLandmarker.create_from_options"):
         worker = VisionWorker()
@@ -371,7 +366,7 @@ def test_calibration_wizard_cancellation_safety():
 
         wizard.close()
         wizard.deleteLater()
-        app.processEvents()
+        qapp.processEvents()
         worker.stop()
 
 

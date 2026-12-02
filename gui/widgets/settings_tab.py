@@ -4,12 +4,13 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import Qt, Signal, Slot
 from PySide6.QtMultimedia import QMediaDevices
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
     QFormLayout,
+    QFrame,
     QGroupBox,
     QHBoxLayout,
     QLabel,
@@ -49,9 +50,7 @@ class SettingsTabWidget(QWidget):
     sig_voice_autopaste_changed = Signal(bool)
     sig_voice_threshold_changed = Signal(float)
     sig_groq_key_changed = Signal(str)
-    sig_gemini_key_changed = Signal(str)
     sig_stt_mode_changed = Signal(str)
-    sig_tts_toggled = Signal(bool)
     sig_show_floating_panel = Signal()
     sig_floating_panel_toggled = Signal(bool)
 
@@ -309,8 +308,8 @@ class SettingsTabWidget(QWidget):
 
         layout.addWidget(grp_appear)
 
-        # ---------------- 7. Jadoo Voice Engine ---------------- #
-        grp_voice = QGroupBox("Jadoo Voice Engine (Offline Dictation && Commands)")
+        # ---------------- 7. Voice Control Engine ---------------- #
+        grp_voice = QGroupBox("Voice Control Engine (Offline Dictation && Commands)")
         form_voice = QFormLayout(grp_voice)
         form_voice.setSpacing(8)
 
@@ -365,7 +364,7 @@ class SettingsTabWidget(QWidget):
         self.slider_voice_threshold.setValue(curr_thresh)
         self.lbl_voice_threshold_val = QLabel(f"{curr_thresh / 1000:.3f}")
         self.lbl_voice_threshold_val.setFixedWidth(50)
-        self.lbl_voice_threshold_val.setStyleSheet("font-weight: 600; color: #A7B0BC; font-family: Consolas, monospace;")
+        self.lbl_voice_threshold_val.setStyleSheet("font-weight: 600; color: #5B6275; font-family: Consolas, monospace;")
         self.slider_voice_threshold.valueChanged.connect(self._on_voice_threshold_slider_changed)
         h_vth = QHBoxLayout()
         h_vth.addWidget(self.slider_voice_threshold)
@@ -373,24 +372,14 @@ class SettingsTabWidget(QWidget):
         form_voice.addRow("Custom Energy Gate:", h_vth)
         form_voice.addRow("", _make_hint("Fine-tune RMS speech threshold (increase if ambient room noise triggers false transcriptions)."))
 
-        layout.addWidget(grp_voice)
-
-        # ---------------- 8. Online Jadoo AI Assistant & Cloud STT ---------------- #
-        grp_jadoo = QGroupBox("Online Jadoo AI Assistant && Cloud STT")
-        form_jadoo = QFormLayout(grp_jadoo)
-        form_jadoo.setSpacing(8)
-
-        # STT Engine Mode
         self.combo_stt_mode = QComboBox()
         self.combo_stt_mode.addItem("Cloud First (Default — Groq Whisper with Local Fallback)", "cloud_first")
-        self.combo_stt_mode.addItem("Automatic (Dynamic Auto-Select based on availability)", "auto")
-        self.combo_stt_mode.addItem("Offline Only (100% Local whisper.cpp, Zero Network Requests)", "offline")
-        self.combo_stt_mode.addItem("Cloud Only (Groq Whisper Only, No Offline Fallback)", "cloud")
+        self.combo_stt_mode.addItem("Automatic (Dynamic Auto-Select)", "auto")
+        self.combo_stt_mode.addItem("Offline Only (Local whisper.cpp)", "offline")
+        self.combo_stt_mode.addItem("Cloud Only (Groq Whisper Only)", "cloud")
         self.combo_stt_mode.currentIndexChanged.connect(self._on_stt_mode_selected)
-        form_jadoo.addRow("STT Engine Mode:", self.combo_stt_mode)
-        form_jadoo.addRow("", _make_hint("Cloud First uses Groq Cloud Whisper (~300ms) with automatic local whisper.cpp fallback if offline or unconfigured."))
+        form_voice.addRow("Voice STT Mode:", self.combo_stt_mode)
 
-        # Groq API Key
         h_groq = QHBoxLayout()
         self.inp_groq_key = QLineEdit()
         self.inp_groq_key.setEchoMode(QLineEdit.EchoMode.Password)
@@ -398,37 +387,17 @@ class SettingsTabWidget(QWidget):
         self.inp_groq_key.textChanged.connect(self._on_groq_key_changed)
         h_groq.addWidget(self.inp_groq_key)
         self.btn_toggle_groq = QPushButton("Show")
-        self.btn_toggle_groq.setFixedWidth(50)
+        self.btn_toggle_groq.setFixedWidth(68)
+        self.btn_toggle_groq.setStyleSheet("padding: 2px 8px;")
         self.btn_toggle_groq.clicked.connect(lambda: self._toggle_echo_mode(self.inp_groq_key, self.btn_toggle_groq))
         h_groq.addWidget(self.btn_toggle_groq)
-        form_jadoo.addRow("Groq API Key (Cloud STT):", h_groq)
-        form_jadoo.addRow("", _make_hint("Optional. Free tier key from console.groq.com. Provides ultra-fast ~300ms voice transcription."))
+        form_voice.addRow("Groq Key (Cloud STT):", h_groq)
+        form_voice.addRow("", _make_hint("Optional Groq API key for fast cloud speech-to-text (falls back to local whisper.cpp automatically)."))
 
-        # Gemini API Key
-        h_gemini = QHBoxLayout()
-        self.inp_gemini_key = QLineEdit()
-        self.inp_gemini_key.setEchoMode(QLineEdit.EchoMode.Password)
-        self.inp_gemini_key.setPlaceholderText("AIza...")
-        self.inp_gemini_key.textChanged.connect(self._on_gemini_key_changed)
-        h_gemini.addWidget(self.inp_gemini_key)
-        self.btn_toggle_gemini = QPushButton("Show")
-        self.btn_toggle_gemini.setFixedWidth(50)
-        self.btn_toggle_gemini.clicked.connect(lambda: self._toggle_echo_mode(self.inp_gemini_key, self.btn_toggle_gemini))
-        h_gemini.addWidget(self.btn_toggle_gemini)
-        form_jadoo.addRow("Gemini API Key (AI Assistant):", h_gemini)
-        form_jadoo.addRow("", _make_hint("Key from aistudio.google.com for Jadoo conversational answers, Hinglish rewrite, and screen guidance."))
+        layout.addWidget(grp_voice)
 
-        # SAPI TTS Checkbox
-        self.chk_tts_enabled = QCheckBox("Enable Windows SAPI Voice Responses (Spoken Answers)")
-        self.chk_tts_enabled.setChecked(getattr(self.settings.jadoo, "tts_enabled", False) if hasattr(self.settings, "jadoo") else False)
-        self.chk_tts_enabled.toggled.connect(self._on_tts_toggled)
-        form_jadoo.addRow("", self.chk_tts_enabled)
-        form_jadoo.addRow("", _make_hint("Uses native Windows Speech Synthesis to speak responses aloud. Automatically pauses microphone during speech."))
-
-        layout.addWidget(grp_jadoo)
-
-        # ---------------- 8b. Hands-Free Accessibility & Floating Panel ---------------- #
-        grp_access = QGroupBox("Jadoo Hands-Free Accessibility && Floating Panel")
+        # ---------------- 8. Hands-Free Accessibility & Floating Panel ---------------- #
+        grp_access = QGroupBox("Hands-Free Accessibility && Floating Panel")
         form_access = QFormLayout(grp_access)
         form_access.setSpacing(8)
 
@@ -442,7 +411,7 @@ class SettingsTabWidget(QWidget):
         self.btn_toggle_panel_now.clicked.connect(self.sig_show_floating_panel.emit)
         form_access.addRow("Quick Action:", self.btn_toggle_panel_now)
 
-        self.chk_windows_startup = QCheckBox("Launch Jadoo Automatically on Windows Login")
+        self.chk_windows_startup = QCheckBox("Launch HeadMouseAI Automatically on Windows Login")
         from utils.windows_startup import is_windows_startup_enabled
         self.chk_windows_startup.setChecked(is_windows_startup_enabled())
         self.chk_windows_startup.toggled.connect(self._on_windows_startup_toggled)
@@ -621,21 +590,19 @@ class SettingsTabWidget(QWidget):
         self.slider_voice_threshold.setValue(thresh_int)
         self.lbl_voice_threshold_val.setText(f"{thresh_int / 1000:.3f}")
 
-        # Jadoo Assistant & STT Settings
-        j_cfg = getattr(settings, "jadoo", None)
-        if j_cfg is not None:
-            self.inp_groq_key.setText(j_cfg.groq_api_key or "")
-            from ai_provider.groq_stt import resolve_groq_api_key
-            if not j_cfg.groq_api_key and resolve_groq_api_key():
-                self.inp_groq_key.setPlaceholderText("(Active via Windows Environment Variable)")
-            else:
-                self.inp_groq_key.setPlaceholderText("gsk_...")
-            self.inp_gemini_key.setText(j_cfg.gemini_api_key or "")
-            for i in range(self.combo_stt_mode.count()):
-                if self.combo_stt_mode.itemData(i) == j_cfg.stt_mode:
-                    self.combo_stt_mode.setCurrentIndex(i)
-                    break
-            self.chk_tts_enabled.setChecked(j_cfg.tts_enabled)
+        # Cloud STT Settings
+        self.inp_groq_key.setText(getattr(v_cfg, "groq_api_key", "") or "")
+        from ai_provider.groq_stt import resolve_groq_api_key
+        if not getattr(v_cfg, "groq_api_key", "") and resolve_groq_api_key():
+            self.inp_groq_key.setPlaceholderText("(Active via Windows Environment Variable)")
+        else:
+            self.inp_groq_key.setPlaceholderText("gsk_...")
+
+        stt_mode_val = getattr(v_cfg, "stt_mode", "cloud_first") or "cloud_first"
+        for i in range(self.combo_stt_mode.count()):
+            if self.combo_stt_mode.itemData(i) == stt_mode_val:
+                self.combo_stt_mode.setCurrentIndex(i)
+                break
 
         # Accessibility Settings
         acc_cfg = getattr(settings, "accessibility", None)
@@ -813,28 +780,14 @@ class SettingsTabWidget(QWidget):
 
     def _on_stt_mode_selected(self, index: int) -> None:
         mode = self.combo_stt_mode.itemData(index) or "cloud_first"
-        if hasattr(self.settings, "jadoo"):
-            self.settings.jadoo.stt_mode = mode
+        self.settings.voice.stt_mode = mode
         self.sig_stt_mode_changed.emit(mode)
-        self.sig_settings_changed.emit({"jadoo_stt_mode": mode})
+        self.sig_settings_changed.emit({"voice_stt_mode": mode})
 
     def _on_groq_key_changed(self, text: str) -> None:
         clean_key = text.strip()
-        if hasattr(self.settings, "jadoo"):
-            self.settings.jadoo.groq_api_key = clean_key
+        self.settings.voice.groq_api_key = clean_key
         self.sig_groq_key_changed.emit(clean_key)
-
-    def _on_gemini_key_changed(self, text: str) -> None:
-        clean_key = text.strip()
-        if hasattr(self.settings, "jadoo"):
-            self.settings.jadoo.gemini_api_key = clean_key
-        self.sig_gemini_key_changed.emit(clean_key)
-
-    def _on_tts_toggled(self, checked: bool) -> None:
-        if hasattr(self.settings, "jadoo"):
-            self.settings.jadoo.tts_enabled = checked
-        self.sig_tts_toggled.emit(checked)
-        self.sig_settings_changed.emit({"jadoo_tts_enabled": checked})
 
     def _on_auto_show_panel_toggled(self, checked: bool) -> None:
         if hasattr(self.settings, "accessibility"):
@@ -849,7 +802,7 @@ class SettingsTabWidget(QWidget):
                 reply = QMessageBox.question(
                     self,
                     "Windows Startup Configuration",
-                    "Do you want HeadMouseAI + Jadoo to automatically launch when you sign in to Windows?",
+                    "Do you want HeadMouseAI to automatically launch when you sign in to Windows?",
                     QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
                     QMessageBox.StandardButton.Yes,
                 )
@@ -877,11 +830,9 @@ class SettingsTabWidget(QWidget):
     def _save_to_config(self) -> None:
         """Validate and persist current settings to config.toml."""
         try:
-            if hasattr(self.settings, "jadoo"):
-                self.settings.jadoo.groq_api_key = self.inp_groq_key.text().strip()
-                self.settings.jadoo.gemini_api_key = self.inp_gemini_key.text().strip()
-                self.settings.jadoo.stt_mode = self.combo_stt_mode.currentData() or "auto"
-                self.settings.jadoo.tts_enabled = self.chk_tts_enabled.isChecked()
+            if hasattr(self.settings, "voice"):
+                self.settings.voice.groq_api_key = self.inp_groq_key.text().strip()
+                self.settings.voice.stt_mode = self.combo_stt_mode.currentData() or "cloud_first"
 
             if hasattr(self.settings, "accessibility"):
                 self.settings.accessibility.auto_show_panel = self.chk_auto_show_panel.isChecked()
@@ -945,3 +896,11 @@ class SettingsTabWidget(QWidget):
                 "ui_refresh_hz": 20,
             })
             logger.info("Settings reset to defaults by user.")
+
+    def cleanup(self) -> None:
+        """Clean up settings widget resources."""
+        pass
+
+    def closeEvent(self, event) -> None:
+        self.cleanup()
+        super().closeEvent(event)

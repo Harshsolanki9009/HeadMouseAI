@@ -150,6 +150,17 @@ class SplashScreen(QWidget):
         self._fade_out_anim.finished.connect(_on_fade_out_end)
         self._fade_out_anim.start()
 
+    def closeEvent(self, event) -> None:
+        """Stop all animations and timers cleanly before closing."""
+        for attr in ("_fade_anim", "_fade_out_anim", "_anim_timer"):
+            obj = getattr(self, attr, None)
+            if obj is not None:
+                try:
+                    obj.stop()
+                except Exception:
+                    pass
+        super().closeEvent(event)
+
     def paintEvent(self, event: QPaintEvent) -> None:
         """Paint Obsidian Chrome surface, flowing 3D sculpture, typography, and ACROPOLIANS branding."""
         painter = QPainter(self)

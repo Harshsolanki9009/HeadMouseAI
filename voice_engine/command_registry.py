@@ -1,4 +1,4 @@
-"""Predefined Voice Command Registry for Jadoo Accessibility System.
+"""Predefined Voice Command Registry for HeadMouseAI Accessibility System.
 
 Defines canonical command identifiers, categories, comprehensive English and
 Hinglish aliases, and support for loading custom user aliases from an external TOML file.
@@ -17,19 +17,14 @@ from utils.logger import logger
 
 class CommandCategory(str, Enum):
     """Functional categories for voice commands."""
-    WAKE = "wake"
     DICTATION = "dictation"
     TEXT_EDITING = "text_editing"
     MOUSE = "mouse"
-    TASK = "task"
     SAFETY = "safety"
 
 
 class AccessibilityCommand(str, Enum):
-    """Canonical voice commands supported by Jadoo."""
-    # Wake
-    WAKE_UP = "wake_up"
-
+    """Canonical voice commands supported by HeadMouseAI."""
     # Dictation Mode Controls
     TYPING_ON = "typing_on"
     TYPING_OFF = "typing_off"
@@ -57,12 +52,6 @@ class AccessibilityCommand(str, Enum):
     PAUSE_CURSOR = "pause_cursor"
     RESUME_CURSOR = "resume_cursor"
 
-    # Autonomous Task Agent Actions
-    START_TASK = "start_task"
-    PAUSE_TASK = "pause_task"
-    RESUME_TASK = "resume_task"
-    STOP_TASK = "stop_task"
-
     # Safety Actions
     STOP_ALL = "stop_all"
     EMERGENCY_STOP = "emergency_stop"
@@ -70,7 +59,6 @@ class AccessibilityCommand(str, Enum):
 
 # Map each canonical command to its category
 COMMAND_CATEGORY_MAP: Dict[AccessibilityCommand, CommandCategory] = {
-    AccessibilityCommand.WAKE_UP: CommandCategory.WAKE,
     AccessibilityCommand.TYPING_ON: CommandCategory.DICTATION,
     AccessibilityCommand.TYPING_OFF: CommandCategory.DICTATION,
     AccessibilityCommand.BACKSPACE: CommandCategory.TEXT_EDITING,
@@ -92,28 +80,12 @@ COMMAND_CATEGORY_MAP: Dict[AccessibilityCommand, CommandCategory] = {
     AccessibilityCommand.CALIBRATE_CURSOR: CommandCategory.MOUSE,
     AccessibilityCommand.PAUSE_CURSOR: CommandCategory.MOUSE,
     AccessibilityCommand.RESUME_CURSOR: CommandCategory.MOUSE,
-    AccessibilityCommand.START_TASK: CommandCategory.TASK,
-    AccessibilityCommand.PAUSE_TASK: CommandCategory.TASK,
-    AccessibilityCommand.RESUME_TASK: CommandCategory.TASK,
-    AccessibilityCommand.STOP_TASK: CommandCategory.TASK,
     AccessibilityCommand.STOP_ALL: CommandCategory.SAFETY,
     AccessibilityCommand.EMERGENCY_STOP: CommandCategory.SAFETY,
 }
 
 # Default English and Hinglish recognition aliases
 DEFAULT_COMMAND_ALIASES: Dict[AccessibilityCommand, List[str]] = {
-    AccessibilityCommand.WAKE_UP: [
-        "hey jadoo",
-        "hello jadoo",
-        "hi jadoo",
-        "jadoo wake up",
-        "wake up jadoo",
-        "ok jadoo",
-        "सुनो जादू",
-        "हे जादू",
-        "नमस्ते जादू",
-        "जादू जागो",
-    ],
     AccessibilityCommand.TYPING_ON: [
         "typing on",
         "start typing",
@@ -319,58 +291,12 @@ DEFAULT_COMMAND_ALIASES: Dict[AccessibilityCommand, List[str]] = {
         "माउस शुरू करो",
         "रिज्यूम कर्सर",
     ],
-    AccessibilityCommand.START_TASK: [
-        "start task",
-        "run task",
-        "execute task",
-        "start agent",
-        "run agent",
-        "start autonomous mode",
-        "autonomous mode on",
-        "autonomous mode",
-        "टास्क शुरू करो",
-        "काम शुरू करो",
-        "एजेंट शुरू करो",
-        "ऑटोनॉमस मोड चालू",
-        "ऑटोनॉमस मोड",
-    ],
-    AccessibilityCommand.PAUSE_TASK: [
-        "pause task",
-        "hold task",
-        "pause agent",
-        "pause the agent",
-        "टास्क रोको",
-        "काम रोको",
-        "एजेंट रोको",
-    ],
-    AccessibilityCommand.RESUME_TASK: [
-        "resume task",
-        "continue task",
-        "resume agent",
-        "resume the agent",
-        "टास्क जारी रखो",
-        "काम जारी रखो",
-        "एजेंट चालू रखो",
-    ],
-    AccessibilityCommand.STOP_TASK: [
-        "stop task",
-        "abort task",
-        "cancel task",
-        "kill task",
-        "stop agent",
-        "stop the agent",
-        "टास्क बंद करो",
-        "काम बंद करो",
-        "टास्क रद्द करो",
-    ],
     AccessibilityCommand.STOP_ALL: [
         "stop all",
-        "stop jadoo",
         "stop everything",
         "halt all",
         "pause all",
         "सब रोको",
-        "जादू रुको",
         "सब बंद",
         "सब रोक दो",
         "सब बंद करो",

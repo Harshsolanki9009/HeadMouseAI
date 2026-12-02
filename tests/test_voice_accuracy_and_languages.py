@@ -1,4 +1,4 @@
-"""Comprehensive test suite for Jadoo Voice Typing Accuracy & Manual Language Selection.
+"""Comprehensive test suite for HeadMouseAI Voice Typing Accuracy & Manual Language Selection.
 
 Covers:
 1. Manual language selector options and mapping (Auto, Hindi, English, Hinglish).

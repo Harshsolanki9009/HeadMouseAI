@@ -30,7 +30,7 @@ PrivilegesRequiredOverridesAllowed=dialog
 UninstallDisplayIcon={app}\assets\icons\app_icon.ico
 VersionInfoVersion=2.1.0.0
 VersionInfoCompany={#MyAppPublisher}
-VersionInfoDescription=HeadMouseAI - Autonomous AI Computer-Use Agent & Hands-Free Vision Control
+VersionInfoDescription=HeadMouseAI - Hands-Free Vision Mouse & Accessibility Control
 VersionInfoProductName={#MyAppName}
 VersionInfoProductVersion=2.1.0.0
 

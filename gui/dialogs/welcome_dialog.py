@@ -22,12 +22,12 @@ from PySide6.QtWidgets import (
 )
 
 from config.settings import AppSettings
-from gui.styles import LIGHT_SAAS_THEME_QSS
+from gui.styles import CLAYMORPHISM_THEME_QSS
 from utils.resource import get_icon_path
 
 
 class WelcomeDialog(QDialog):
-    """Clean, minimalist SaaS welcome modal shown on first application launch."""
+    """Clean, tactile Claymorphism welcome modal shown on first application launch."""
 
     sig_start_calibration = Signal()
 
@@ -37,7 +37,7 @@ class WelcomeDialog(QDialog):
         self.setWindowTitle("Welcome to HeadMouseAI")
         self.setFixedSize(660, 560)
         self.setModal(True)
-        self.setStyleSheet(LIGHT_SAAS_THEME_QSS)
+        self.setStyleSheet(CLAYMORPHISM_THEME_QSS)
 
         # Set Window Icon
         icon_path = get_icon_path("app_icon.png")

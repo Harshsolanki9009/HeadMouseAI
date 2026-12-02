@@ -21,11 +21,6 @@ import pytest
 from PySide6.QtCore import QThread
 from PySide6.QtWidgets import QApplication
 
-# Ensure QApplication exists for UI tests
-app = QApplication.instance()
-if app is None:
-    app = QApplication([])
-
 from config.settings import AppSettings
 from core.camera import CameraCapture
 from core.face_landmarker import FaceLandmarkerWrapper
@@ -149,7 +144,7 @@ def test_telemetry_payload_performance_fields():
 # ===================================================================== #
 # 4. TelemetryCardsWidget Performance Section Rendering
 # ===================================================================== #
-def test_telemetry_cards_widget_performance_section():
+def test_telemetry_cards_widget_performance_section(qapp):
     """Verify TelemetryCardsWidget correctly updates Section 4 labels without errors."""
     widget = TelemetryCardsWidget()
 
@@ -180,12 +175,15 @@ def test_telemetry_cards_widget_performance_section():
     assert "16.5 %" in widget.lbl_cpu.text()
     assert "154.2 MB" in widget.lbl_ram.text()
     assert widget.lbl_res.text() == "640x480"
+    widget.close()
+    widget.deleteLater()
+    qapp.processEvents()
 
 
 # ===================================================================== #
 # 5. Adaptive Controls in SettingsTab
 # ===================================================================== #
-def test_settings_tab_adaptive_controls():
+def test_settings_tab_adaptive_controls(qapp):
     """Verify SettingsTab exposes and signals adaptive performance options."""
     settings = AppSettings()
     tab = SettingsTabWidget(settings=settings)
@@ -213,6 +211,9 @@ def test_settings_tab_adaptive_controls():
     tab.combo_refresh_rate.setCurrentIndex(idx_hz)
     assert any("ui_refresh_hz" in d for d in emitted_diffs)
     assert emitted_diffs[-1]["ui_refresh_hz"] == 30
+    tab.close()
+    tab.deleteLater()
+    qapp.processEvents()
 
 
 # ===================================================================== #

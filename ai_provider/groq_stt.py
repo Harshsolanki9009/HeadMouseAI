@@ -205,7 +205,7 @@ class GroqSTTClient:
             headers={
                 "Authorization": f"Bearer {self.api_key}",
                 "Content-Type": content_type,
-                "User-Agent": "HeadMouseAI-Jadoo/1.0",
+                "User-Agent": "HeadMouseAI/1.0",
             },
             method="POST",
         )

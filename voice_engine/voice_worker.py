@@ -1,7 +1,7 @@
-"""Dedicated Voice Worker Thread for HeadMouseAI + Jadoo.
+"""Dedicated Voice Worker Thread for HeadMouseAI.
 
 Decouples sounddevice microphone capture, EnergyVAD speech segmentation,
-offline whisper.cpp STT inference, and command matching from the Qt GUI
+offline whisper.cpp / Groq cloud STT inference, and command matching from the Qt GUI
 and VisionWorker threads.
 """
 
@@ -18,11 +18,10 @@ from utils.logger import logger
 from voice_engine.audio_capture import AudioCaptureError, AudioDeviceManager, AudioRecorder
 from voice_engine.command_engine import CommandEngine
 from voice_engine.command_registry import AccessibilityCommand
-from voice_engine.mode_manager import JadooOperatingMode, ModeRouter
+from voice_engine.mode_manager import OperatingMode, ModeRouter
 from voice_engine.text_injector import TextInjector
 from voice_engine.voice_commands import VoiceCommand, VoiceCommandMatcher
 from voice_engine.whisper_backend import WhisperBackend
-from wake_word.wake_detector import WakeWordDetector
 
 
 class VoiceWorker(QThread):
@@ -33,7 +32,6 @@ class VoiceWorker(QThread):
     sig_audio_level = Signal(float)          # 0.0 to 1.0 RMS amplitude for mic visualizer
     sig_transcription = Signal(str, str)     # (transcribed_text, language)
     sig_command = Signal(str)                # Canonical voice command string
-    sig_wake_word = Signal(str)              # Query extracted from "Hey Jadoo"
     sig_error = Signal(str)                  # Error description
     sig_dictation_state = Signal(bool)       # True if dictating, False if command/idle mode
     sig_engine_used = Signal(str)            # "groq-cloud" or "whisper-local"
@@ -52,9 +50,8 @@ class VoiceWorker(QThread):
 
         # Subsystems
         voice_cfg = self.settings.voice
-        j_cfg = getattr(self.settings, "jadoo", None)
-        stt_mode = getattr(j_cfg, "stt_mode", "cloud_first") if j_cfg else "cloud_first"
-        raw_key = getattr(j_cfg, "groq_api_key", "") if j_cfg else ""
+        stt_mode = getattr(voice_cfg, "stt_mode", "cloud_first")
+        raw_key = getattr(voice_cfg, "groq_api_key", "")
         groq_key = raw_key.strip() if raw_key and raw_key.strip() else None
 
         self.whisper = WhisperBackend(
@@ -64,7 +61,6 @@ class VoiceWorker(QThread):
             stt_mode=stt_mode,
             groq_api_key=groq_key,
         )
-        self.wake_detector = WakeWordDetector()
         self.recorder = AudioRecorder(
             device_index=voice_cfg.device_index,
             sample_rate=16000,
@@ -77,7 +73,7 @@ class VoiceWorker(QThread):
         self.command_matcher = VoiceCommandMatcher()
         self.command_engine = CommandEngine()
         self.mode_router = ModeRouter(
-            initial_mode=JadooOperatingMode.DICTATION_MODE if self._is_dictating else JadooOperatingMode.WAKE_LISTENING,
+            initial_mode=OperatingMode.DICTATION_MODE if self._is_dictating else OperatingMode.WAKE_LISTENING,
             command_engine=self.command_engine,
         )
         self.text_injector = TextInjector(
@@ -111,7 +107,7 @@ class VoiceWorker(QThread):
         """Activate or deactivate dictation mode."""
         if self._is_dictating != active:
             self._is_dictating = active
-            new_mode = JadooOperatingMode.DICTATION_MODE if active else JadooOperatingMode.COMMAND_MODE
+            new_mode = OperatingMode.DICTATION_MODE if active else OperatingMode.COMMAND_MODE
             self.mode_router.set_mode(new_mode)
             self.sig_dictation_state.emit(self._is_dictating)
             self.sig_mode_changed.emit(new_mode.value)
@@ -149,15 +145,13 @@ class VoiceWorker(QThread):
     def set_groq_api_key(self, api_key: str) -> None:
         """Update Groq API key for cloud STT."""
         self.whisper.set_groq_api_key(api_key)
-        if hasattr(self.settings, "jadoo"):
-            self.settings.jadoo.groq_api_key = api_key.strip()
+        self.settings.voice.groq_api_key = api_key.strip()
 
     @Slot(str)
     def set_stt_mode(self, mode: str) -> None:
-        """Set STT mode ('auto', 'cloud', 'offline')."""
+        """Set STT mode ('cloud_first', 'auto', 'cloud', 'offline')."""
         self.whisper.set_stt_mode(mode)
-        if hasattr(self.settings, "jadoo"):
-            self.settings.jadoo.stt_mode = mode
+        self.settings.voice.stt_mode = mode
 
     @Slot(float)
     def set_vad_threshold(self, threshold: float) -> None:
@@ -287,10 +281,6 @@ class VoiceWorker(QThread):
                             self.sig_command.emit("recenter")
                         else:
                             self.sig_command.emit(cmd.value)
-
-                    elif route_action == "WAKE_QUERY":
-                        logger.info(f"Wake word 'Hey Jadoo' recognized (query: '{payload}')")
-                        self.sig_wake_word.emit(payload)
 
                     else:
                         logger.debug(f"Speech unhandled or ignored: '{text}'")

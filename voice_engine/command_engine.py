@@ -1,4 +1,4 @@
-"""Predefined Voice Command Recognition Engine for Jadoo Accessibility System.
+"""Predefined Voice Command Recognition Engine for HeadMouseAI Accessibility System.
 
 Handles text normalization, command matching against the command registry,
 duplicate suppression, cooldown tracking, and safe separation from dictation.
@@ -113,27 +113,7 @@ class CommandEngine:
             confidence = 1.0
             remainder = ""
 
-        # 2. Wake-word extraction check (e.g. "hey jadoo what time is it")
-        if matched_cmd is None:
-            wake_aliases = self.registry.get_aliases(AccessibilityCommand.WAKE_UP)
-            for w_alias in wake_aliases:
-                norm_w = normalize_command_text(w_alias)
-                if not norm_w:
-                    continue
-                # If text starts with wake phrase
-                if norm_text == norm_w:
-                    matched_cmd = AccessibilityCommand.WAKE_UP
-                    confidence = 1.0
-                    remainder = ""
-                    break
-                elif norm_text.startswith(norm_w + " "):
-                    matched_cmd = AccessibilityCommand.WAKE_UP
-                    confidence = 0.95
-                    # Extract query following wake phrase
-                    remainder = norm_text[len(norm_w):].strip()
-                    break
-
-        # 3. Multi-word phrase boundary matching
+        # 2. Multi-word phrase boundary matching
         if matched_cmd is None:
             for norm_alias, pattern, cmd in self._phrase_list:
                 m = pattern.search(norm_text)

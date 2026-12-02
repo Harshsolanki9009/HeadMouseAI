@@ -1,4 +1,4 @@
-"""Windows Registry Startup Integration for HeadMouseAI + Jadoo.
+"""Windows Registry Startup Integration for HeadMouseAI.
 
 Manages automatic startup on Windows login via HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run.
 Requires explicit user opt-in; never installs silently.
@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 from utils.logger import logger
 
-STARTUP_KEY_NAME = "HeadMouseAI_Jadoo"
+STARTUP_KEY_NAME = "HeadMouseAI"
 REGISTRY_SUBKEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 
 

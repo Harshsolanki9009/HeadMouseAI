@@ -1,4 +1,4 @@
-"""Automated test suite for Jadoo Phase 3: Hands-Free Accessibility Control System.
+"""Automated test suite for HeadMouseAI Phase 3: Hands-Free Accessibility Control System.
 
 Verifies:
 1. Command normalization (case, punctuation, unicode NFKC, Devanagari).
@@ -25,7 +25,7 @@ from gui.floating_panel import AccessibleButton, FloatingControlPanel
 from voice_engine.command_engine import CommandEngine, normalize_command_text
 from voice_engine.command_registry import AccessibilityCommand, CommandCategory, CommandRegistry
 from voice_engine.keyboard_controller import KeyboardActionController
-from voice_engine.mode_manager import JadooOperatingMode, ModeRouter
+from voice_engine.mode_manager import OperatingMode, ModeRouter
 from utils.windows_startup import get_startup_command, is_windows_startup_enabled
 
 
@@ -41,8 +41,8 @@ def test_command_normalization_case_and_whitespace():
 
 def test_command_normalization_punctuation():
     """Verify ASCII and Devanagari punctuation (danda ।, quotes, etc.) are removed."""
-    raw = "Copy that! Clear all... 'Delete word'? सुनो, जादू।"
-    assert normalize_command_text(raw) == "copy that clear all delete word सुनो जादू"
+    raw = "Copy that! Clear all... 'Delete word'? सुनो, हेडमाउस।"
+    assert normalize_command_text(raw) == "copy that clear all delete word सुनो हेडमाउस"
 
 
 def test_command_normalization_unicode_nfkc():
@@ -117,27 +117,13 @@ def test_hinglish_hindi_commands_recognition():
         assert cmd == expected_cmd, f"Expected Hindi '{phrase}' to match {expected_cmd}, got {cmd}"
 
 
-def test_wake_word_query_extraction():
-    """Verify 'Hey Jadoo' matches and extracts trailing query text."""
-    engine = CommandEngine()
-    cmd, conf, query = engine.match("Hey Jadoo what is the current time", enforce_cooldown=False)
-    assert cmd == AccessibilityCommand.WAKE_UP
-    assert conf >= 0.95
-    assert query == "what is the current time"
-
-    # Wake phrase only
-    cmd, conf, query = engine.match("Hey Jadoo", enforce_cooldown=False)
-    assert cmd == AccessibilityCommand.WAKE_UP
-    assert query == ""
-
-
 # ------------------------------------------------------------- #
 # 3. CRITICAL: Strict Dictation Mode Isolation Tests            #
 # ------------------------------------------------------------- #
 
 def test_strict_dictation_mode_treats_commands_as_literal_text():
     """MANDATORY TEST: When Typing Mode is ON, all command words MUST be typed as literal text."""
-    router = ModeRouter(initial_mode=JadooOperatingMode.DICTATION_MODE)
+    router = ModeRouter(initial_mode=OperatingMode.DICTATION_MODE)
 
     # These words must NEVER execute as actions during dictation!
     dictated_command_phrases = [
@@ -165,22 +151,22 @@ def test_strict_dictation_mode_treats_commands_as_literal_text():
 
 def test_strict_dictation_mode_exit_phrase_safely_stops_typing():
     """MANDATORY TEST: 'Typing off' safely exits dictation mode into command mode."""
-    router = ModeRouter(initial_mode=JadooOperatingMode.DICTATION_MODE)
+    router = ModeRouter(initial_mode=OperatingMode.DICTATION_MODE)
 
     action, cmd, payload = router.route_speech("typing off")
     assert action == "EXECUTE_COMMAND"
     assert cmd == AccessibilityCommand.TYPING_OFF
-    assert router.mode == JadooOperatingMode.COMMAND_MODE
+    assert router.mode == OperatingMode.COMMAND_MODE
 
 
 def test_commands_execute_normally_after_dictation_is_stopped():
     """MANDATORY TEST: After dictation mode is exited, the same command words execute normally."""
     engine = CommandEngine(cooldown_sec=0.0)
-    router = ModeRouter(initial_mode=JadooOperatingMode.DICTATION_MODE, command_engine=engine)
+    router = ModeRouter(initial_mode=OperatingMode.DICTATION_MODE, command_engine=engine)
 
     # 1. Exit dictation mode
     router.route_speech("typing off")
-    assert router.mode == JadooOperatingMode.COMMAND_MODE
+    assert router.mode == OperatingMode.COMMAND_MODE
 
     # 2. Now 'backspace' should execute as a command
     action, cmd, _ = router.route_speech("backspace")
@@ -201,18 +187,18 @@ def test_commands_execute_normally_after_dictation_is_stopped():
 def test_emergency_stop_available_in_both_modes():
     """MANDATORY TEST: Emergency stop must work in both dictation mode and command mode."""
     # Dictation mode
-    router_dictating = ModeRouter(initial_mode=JadooOperatingMode.DICTATION_MODE)
+    router_dictating = ModeRouter(initial_mode=OperatingMode.DICTATION_MODE)
     action, cmd, _ = router_dictating.route_speech("emergency stop")
     assert action == "EXECUTE_COMMAND"
     assert cmd == AccessibilityCommand.EMERGENCY_STOP
-    assert router_dictating.mode == JadooOperatingMode.STOPPED
+    assert router_dictating.mode == OperatingMode.STOPPED
 
     # Command mode
-    router_cmd = ModeRouter(initial_mode=JadooOperatingMode.COMMAND_MODE)
+    router_cmd = ModeRouter(initial_mode=OperatingMode.COMMAND_MODE)
     action, cmd, _ = router_cmd.route_speech("emergency stop")
     assert action == "EXECUTE_COMMAND"
     assert cmd == AccessibilityCommand.EMERGENCY_STOP
-    assert router_cmd.mode == JadooOperatingMode.STOPPED
+    assert router_cmd.mode == OperatingMode.STOPPED
 
 
 # ------------------------------------------------------------- #
@@ -321,7 +307,7 @@ def test_floating_panel_creation_and_accessible_buttons(qapp):
     assert panel.btn_scroll_up is not None
     assert panel.btn_scroll_down is not None
     assert panel.btn_stop_all is not None
-    assert panel.btn_assistant is not None
+    assert panel.btn_open_main is not None
 
     panel.close()
 

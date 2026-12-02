@@ -165,6 +165,18 @@ class FaceLandmarkerWrapper:
             return {"has_face": False, "landmarks": [], "nose": None,
                     "left_eye": None, "right_eye": None, "error": str(e)}
 
+    def close(self) -> None:
+        """Close the MediaPipe FaceLandmarker C++ solver and release XNNPACK threads."""
+        solver = getattr(self, "_solver", None)
+        if solver is not None:
+            try:
+                if hasattr(solver, "close"):
+                    solver.close()
+            except Exception:
+                pass
+            self._solver = None
+        self.initialized = False
+
 
 class EyeARCalculator:
     """Calculates Eye Aspect Ratio (EAR) directly from raw landmark lists.

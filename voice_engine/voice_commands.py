@@ -1,4 +1,4 @@
-"""Voice command parser and allowlist for Jadoo Voice Engine.
+"""Voice command parser and allowlist for HeadMouseAI Voice Engine.
 
 Enforces a strict, conservative offline command allowlist to prevent accidental
 command execution during speech. Separates command mode from dictation mode.
@@ -139,7 +139,7 @@ class VoiceCommandMatcher:
             logger.info(f"Exact voice command match: '{norm_text}' -> {cmd.value}")
             return cmd, 1.0
 
-        # Substring / boundary match for multi-word commands (e.g. "please recenter", "jadoo emergency stop")
+        # Substring / boundary match for multi-word commands (e.g. "please recenter", "emergency stop")
         for alias, cmd in self._lookup.items():
             # Only match if alias appears as a distinct word boundary phrase
             pattern = r"(?:^|\s)" + re.escape(alias) + r"(?:\s|$)"

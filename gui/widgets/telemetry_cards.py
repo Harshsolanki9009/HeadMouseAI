@@ -44,33 +44,33 @@ class StatusBadge(QLabel):
         self._current_category = cat_upper
 
         if cat_upper in ("ACTIVE", "ENABLED", "OK"):
-            bg = "#0B2E22"
-            color = "#6EE7B7"
-            border = "#059669"
+            bg = "#ECFDF5"
+            color = "#065F46"
+            border = "#A7F3D0"
         elif cat_upper in ("SCROLL", "ZOOM", "LOCAL", "BLUE"):
-            bg = "#1A2B4C"
-            color = "#93C5FD"
-            border = "#3B82F6"
+            bg = "#EEF2FF"
+            color = "#4338CA"
+            border = "#C7D2FE"
         elif cat_upper in ("EMERGENCY_STOP", "ERROR", "MISS"):
-            bg = "#381318"
-            color = "#FCA5A5"
-            border = "#DC2626"
+            bg = "#FEF2F2"
+            color = "#991B1B"
+            border = "#FECACA"
         elif cat_upper in ("CLOSED",):
-            bg = "#3B1425"
-            color = "#F472B6"
-            border = "#DB2777"
+            bg = "#FDF2F8"
+            color = "#9D174D"
+            border = "#FBCFE8"
         elif cat_upper in ("WARNING", "CALIBRATING", "LOCKED", "DRAG"):
-            bg = "#332109"
-            color = "#FDE68A"
-            border = "#D97706"
+            bg = "#FFFBEB"
+            color = "#92400E"
+            border = "#FDE68A"
         else:  # DISABLED, OFF, NONE, NORMAL
-            bg = "#202226"
-            color = "#CBD5E1"
-            border = "#353942"
+            bg = "#F1F5F9"
+            color = "#475569"
+            border = "#CBD5E1"
 
         self.setStyleSheet(
             f"background-color: {bg}; color: {color}; border: 1px solid {border}; "
-            f"border-radius: 6px; font-weight: 600; font-size: 11px; padding: 2px 8px;"
+            f"border-bottom: 2px solid {border}; border-radius: 6px; font-weight: 700; font-size: 11px; padding: 2px 8px;"
         )
 
 
@@ -114,13 +114,13 @@ class TelemetryCardsWidget(QWidget):
 
         layout_sys.addWidget(self._make_label("Screen Pos:"), 2, 0)
         self.lbl_screen_pos = QLabel("(0, 0)")
-        self.lbl_screen_pos.setStyleSheet("color: #60A5FA; font-weight: 600; font-family: Consolas, monospace;")
+        self.lbl_screen_pos.setStyleSheet("color: #4338CA; font-weight: 700; font-family: Consolas, monospace;")
         self.lbl_screen_pos.setMinimumWidth(80)
         layout_sys.addWidget(self.lbl_screen_pos, 2, 1)
 
         layout_sys.addWidget(self._make_label("Head Delta:"), 2, 2)
         self.lbl_rel_disp = QLabel("+0.00, +0.00")
-        self.lbl_rel_disp.setStyleSheet("color: #E4E4E7; font-family: Consolas, monospace; font-size: 11px;")
+        self.lbl_rel_disp.setStyleSheet("color: #1E2229; font-family: Consolas, monospace; font-size: 11px; font-weight: 600;")
         self.lbl_rel_disp.setMinimumWidth(80)
         layout_sys.addWidget(self.lbl_rel_disp, 2, 3)
 
@@ -142,12 +142,12 @@ class TelemetryCardsWidget(QWidget):
 
         layout_eyes.addWidget(self._make_label("Left Wink (L):"), 0, 0)
         self.lbl_eye_l = QLabel("EAR: 0.28 [OPEN]")
-        self.lbl_eye_l.setStyleSheet("color: #34D399; font-weight: 600; font-family: Consolas, monospace; font-size: 11px;")
+        self.lbl_eye_l.setStyleSheet("color: #059669; font-weight: 700; font-family: Consolas, monospace; font-size: 11px;")
         layout_eyes.addWidget(self.lbl_eye_l, 0, 1, 1, 3)
 
         layout_eyes.addWidget(self._make_label("Right Wink (R):"), 1, 0)
         self.lbl_eye_r = QLabel("EAR: 0.28 [OPEN]")
-        self.lbl_eye_r.setStyleSheet("color: #34D399; font-weight: 600; font-family: Consolas, monospace; font-size: 11px;")
+        self.lbl_eye_r.setStyleSheet("color: #059669; font-weight: 700; font-family: Consolas, monospace; font-size: 11px;")
         layout_eyes.addWidget(self.lbl_eye_r, 1, 1, 1, 3)
 
         layout_eyes.addWidget(self._make_label("Drag & Drop:"), 2, 0)
@@ -185,7 +185,7 @@ class TelemetryCardsWidget(QWidget):
 
         layout_gest.addWidget(self._make_label("Eyebrows:"), 1, 0)
         self.lbl_eyebrows = QLabel("L:NORM  R:NORM")
-        self.lbl_eyebrows.setStyleSheet("color: #E4E4E7; font-weight: 600; font-family: Consolas, monospace; font-size: 11px;")
+        self.lbl_eyebrows.setStyleSheet("color: #1E2229; font-weight: 700; font-family: Consolas, monospace; font-size: 11px;")
         layout_gest.addWidget(self.lbl_eyebrows, 1, 1)
 
         layout_gest.addWidget(self._make_label("Head Tilt:"), 1, 2)
@@ -198,12 +198,12 @@ class TelemetryCardsWidget(QWidget):
 
         layout_gest.addWidget(self._make_label("Geometry:"), 3, 0)
         self.lbl_mouth_geom = QLabel("W/IOD: 0.52 (base: 0.52) | O/IOD: 0.005")
-        self.lbl_mouth_geom.setStyleSheet("color: #A1A1AA; font-family: Consolas, monospace; font-size: 10px;")
+        self.lbl_mouth_geom.setStyleSheet("color: #5B6275; font-family: Consolas, monospace; font-size: 10px; font-weight: 600;")
         layout_gest.addWidget(self.lbl_mouth_geom, 3, 1, 1, 3)
 
         layout_gest.addWidget(self._make_label("Reject Diag:"), 4, 0)
         self.lbl_diag_rej = QLabel("NONE")
-        self.lbl_diag_rej.setStyleSheet("color: #FBBF24; font-weight: 500; font-family: Consolas, monospace; font-size: 10px;")
+        self.lbl_diag_rej.setStyleSheet("color: #D97706; font-weight: 700; font-family: Consolas, monospace; font-size: 10px;")
         layout_gest.addWidget(self.lbl_diag_rej, 4, 1, 1, 3)
 
         main_layout.addWidget(grp_gesture)
@@ -232,19 +232,19 @@ class TelemetryCardsWidget(QWidget):
 
         layout_perf.addWidget(self._make_label("CPU Load:"), 2, 0)
         self.lbl_cpu = QLabel("0.0 %")
-        self.lbl_cpu.setStyleSheet("color: #E4E4E7; font-family: Consolas, monospace; font-size: 11px;")
+        self.lbl_cpu.setStyleSheet("color: #1E2229; font-family: Consolas, monospace; font-size: 11px; font-weight: 600;")
         self.lbl_cpu.setMinimumWidth(76)
         layout_perf.addWidget(self.lbl_cpu, 2, 1)
 
         layout_perf.addWidget(self._make_label("RAM Usage:"), 2, 2)
         self.lbl_ram = QLabel("0.0 MB")
-        self.lbl_ram.setStyleSheet("color: #E4E4E7; font-family: Consolas, monospace; font-size: 11px;")
+        self.lbl_ram.setStyleSheet("color: #1E2229; font-family: Consolas, monospace; font-size: 11px; font-weight: 600;")
         self.lbl_ram.setMinimumWidth(76)
         layout_perf.addWidget(self.lbl_ram, 2, 3)
 
         layout_perf.addWidget(self._make_label("Camera Res:"), 3, 0)
         self.lbl_res = QLabel("640x480")
-        self.lbl_res.setStyleSheet("color: #A1A1AA; font-family: Consolas, monospace; font-size: 11px;")
+        self.lbl_res.setStyleSheet("color: #5B6275; font-family: Consolas, monospace; font-size: 11px; font-weight: 600;")
         layout_perf.addWidget(self.lbl_res, 3, 1, 1, 3)
 
         main_layout.addWidget(grp_perf)
@@ -259,7 +259,7 @@ class TelemetryCardsWidget(QWidget):
 
     def _make_label(self, text: str) -> QLabel:
         lbl = QLabel(text)
-        lbl.setStyleSheet("color: #CBD5E1; font-size: 11px; font-weight: 600;")
+        lbl.setStyleSheet("color: #5B6275; font-size: 11px; font-weight: 700;")
         return lbl
 
     def update_telemetry(self, t: dict) -> None:

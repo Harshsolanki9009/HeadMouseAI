@@ -1,4 +1,4 @@
-"""Operating Mode Finite State Machine for Jadoo Accessibility System.
+"""Operating Mode Finite State Machine for HeadMouseAI Accessibility System.
 
 Enforces strict isolation between Dictation Mode and Command Mode.
 When Dictation Mode is active, speech is NEVER executed as commands, and is
@@ -16,13 +16,13 @@ from voice_engine.command_engine import CommandEngine
 from voice_engine.command_registry import AccessibilityCommand
 
 
-class JadooOperatingMode(str, Enum):
-    """Explicit operating states of the Jadoo accessibility subsystem."""
+class OperatingMode(str, Enum):
+    """Explicit operating states of the HeadMouseAI accessibility subsystem."""
     IDLE = "IDLE"                         # Voice engine not listening
-    WAKE_LISTENING = "WAKE_LISTENING"     # Listening for wake phrase or commands
+    WAKE_LISTENING = "WAKE_LISTENING"     # Listening for voice commands
     COMMAND_MODE = "COMMAND_MODE"         # Active command recognition mode
     DICTATION_MODE = "DICTATION_MODE"     # Typing is ON; verbatim text output
-    PROCESSING = "PROCESSING"             # Query or complex action being handled
+    PROCESSING = "PROCESSING"             # Command action being handled
     STOPPED = "STOPPED"                   # Emergency stop triggered
 
 
@@ -42,23 +42,23 @@ class ModeRouter:
 
     def __init__(
         self,
-        initial_mode: JadooOperatingMode = JadooOperatingMode.WAKE_LISTENING,
+        initial_mode: OperatingMode = OperatingMode.WAKE_LISTENING,
         command_engine: Optional[CommandEngine] = None,
     ) -> None:
         self._mode = initial_mode
         self.command_engine = command_engine or CommandEngine()
 
     @property
-    def mode(self) -> JadooOperatingMode:
+    def mode(self) -> OperatingMode:
         """Current operating mode."""
         return self._mode
 
-    def set_mode(self, new_mode: JadooOperatingMode) -> None:
+    def set_mode(self, new_mode: OperatingMode) -> None:
         """Set active operating mode."""
         if self._mode != new_mode:
             prev = self._mode
             self._mode = new_mode
-            logger.info(f"Jadoo mode transitioned: {prev.value} -> {new_mode.value}")
+            logger.info(f"Operating mode transitioned: {prev.value} -> {new_mode.value}")
 
     def route_speech(
         self,
@@ -71,30 +71,30 @@ class ModeRouter:
 
         Returns:
             Tuple of:
-            - route_action: 'DICTATE_TEXT' | 'EXECUTE_COMMAND' | 'WAKE_QUERY' | 'IGNORE'
+            - route_action: 'DICTATE_TEXT' | 'EXECUTE_COMMAND' | 'IGNORE'
             - command: Optional[AccessibilityCommand] if matched
-            - payload: Transcribed text for dictation, or query text for wake/command
+            - payload: Transcribed text for dictation, or remainder text for command
         """
         clean_text = text.strip()
         if not clean_text:
             return "IGNORE", None, ""
 
         # If system is in STOPPED or IDLE mode
-        if self._mode == JadooOperatingMode.STOPPED:
+        if self._mode == OperatingMode.STOPPED:
             logger.debug(f"Speech ignored in STOPPED mode: '{clean_text}'")
             return "IGNORE", None, ""
 
         # ------------------------------------------------------------- #
         # 1. STRICT DICTATION MODE ROUTE                                #
         # ------------------------------------------------------------- #
-        if self._mode == JadooOperatingMode.DICTATION_MODE:
+        if self._mode == OperatingMode.DICTATION_MODE:
             # Check ONLY for dedicated dictation exit phrases without updating command history
             matched_cmd, conf, _ = self.command_engine.match(clean_text, enforce_cooldown=False, update_history=False)
             if matched_cmd == AccessibilityCommand.TYPING_OFF:
                 logger.info(f"Dictation exit phrase detected: '{clean_text}'. Exiting DICTATION_MODE.")
                 self.command_engine._last_command = matched_cmd
                 self.command_engine._last_command_time = time.monotonic()
-                self.set_mode(JadooOperatingMode.COMMAND_MODE)
+                self.set_mode(OperatingMode.COMMAND_MODE)
                 return "EXECUTE_COMMAND", AccessibilityCommand.TYPING_OFF, ""
 
             # Check emergency stop command even during dictation for safety
@@ -102,11 +102,10 @@ class ModeRouter:
                 logger.warning(f"Safety stop detected during dictation: '{clean_text}'")
                 self.command_engine._last_command = matched_cmd
                 self.command_engine._last_command_time = time.monotonic()
-                self.set_mode(JadooOperatingMode.STOPPED)
+                self.set_mode(OperatingMode.STOPPED)
                 return "EXECUTE_COMMAND", matched_cmd, ""
 
             # MANDATORY: ALL OTHER SPEECH IS STRICTLY LITERAL DICTATION TEXT
-            # Words like "backspace", "clear all", "mouse off", "scroll up" are typed as plain text!
             logger.info(f"Dictation mode active: treating '{clean_text}' strictly as literal text.")
             return "DICTATE_TEXT", None, clean_text
 
@@ -118,21 +117,16 @@ class ModeRouter:
         if matched_cmd is not None:
             if matched_cmd == AccessibilityCommand.TYPING_ON:
                 logger.info("Command 'typing on' recognized. Switching to DICTATION_MODE.")
-                self.set_mode(JadooOperatingMode.DICTATION_MODE)
+                self.set_mode(OperatingMode.DICTATION_MODE)
                 return "EXECUTE_COMMAND", AccessibilityCommand.TYPING_ON, ""
 
-            elif matched_cmd == AccessibilityCommand.WAKE_UP:
-                logger.info(f"Wake phrase recognized. Query: '{remainder}'")
-                self.set_mode(JadooOperatingMode.COMMAND_MODE)
-                return "WAKE_QUERY", AccessibilityCommand.WAKE_UP, remainder
-
             elif matched_cmd in (AccessibilityCommand.EMERGENCY_STOP, AccessibilityCommand.STOP_ALL):
-                self.set_mode(JadooOperatingMode.STOPPED)
+                self.set_mode(OperatingMode.STOPPED)
                 return "EXECUTE_COMMAND", matched_cmd, ""
 
             else:
                 return "EXECUTE_COMMAND", matched_cmd, remainder
 
-        # In command mode, non-command speech is ignored or passed to assistant if wake query
+        # In command mode, non-command speech is ignored
         logger.debug(f"Unmatched speech in {self._mode.value} ignored: '{clean_text}'")
         return "IGNORE", None, clean_text

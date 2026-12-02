@@ -1,0 +1,54 @@
+{
+  "rss_after_shruti_mb": 90.3,
+  "shruti_keyword_probe": [
+    {
+      "id": "repo_english",
+      "plain_lang": "en",
+      "plain_text": "hello world this is a test of hence free voice typing using whisper",
+      "biased_lang": "en",
+      "biased_text": "hello world this is a test of hence free voice typing using whisper"
+    },
+    {
+      "id": "repo_hindi_sapi",
+      "plain_lang": "en",
+      "plain_text": "namasti main head mouse a eye voiced typing coprati odd car rail hoon",
+      "biased_lang": "en",
+      "biased_text": "namasti main headmouseai i voiced typing coprati odd car rail hoon"
+    },
+    {
+      "id": "human_hi_loanword",
+      "plain_lang": "hi",
+      "plain_text": "महत्व उम्मीद तुम्हारे होंगा किसका मदद करना चाहता हूँ",
+      "biased_lang": "hi",
+      "biased_text": "महत्व उम्मीद तुम्हारे homework के साथ मदद करना चाहता हूँ"
+    },
+    {
+      "id": "human_hi_long",
+      "plain_lang": "en",
+      "plain_text": "an genome refused to lingerie test when they kept on the name",
+      "biased_lang": "en",
+      "biased_text": "angelo mathews sri lanka kitest one day kept on the name"
+    }
+  ],
+  "indic_load_ms": 2077.3,
+  "rss_after_shruti_plus_indic_mb": 278.1,
+  "moonshine_load_ms": 1681.8,
+  "rss_all_three_mb": 432.9,
+  "peak_all_three_mb": 591.6,
+  "clause_routed_hinglish": {
+    "split_sec": 0.96,
+    "clause1": [
+      "hi",
+      "ह"
+    ],
+    "clause2": [
+      "hi",
+      "पत्रिका रंगक्रम की फिक्र रेमिक्स्ंड रेटडडिशन ऑफ स् लो"
+    ],
+    "merged": "ह पत्रिका रंगक्रम की फिक्र रेमिक्स्ंड रेटडडिशन ऑफ स् लो",
+    "latency_ms": 3093.4,
+    "wer": 0.8182,
+    "cer": 0.6269
+  },
+  "outbound_network_attempts": []
+}

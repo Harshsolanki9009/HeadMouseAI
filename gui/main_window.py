@@ -1,4 +1,4 @@
-"""Main Desktop Window for HeadMouseAI Application — Redesigned SaaS Experience."""
+"""Main Desktop Window for HeadMouseAI Application."""
 
 from __future__ import annotations
 
@@ -24,20 +24,26 @@ from PySide6.QtWidgets import (
 )
 
 from config.settings import AppSettings, get_settings
+from core.input_coordinator import InputOwnershipCoordinator
 from gui.dialogs.calibration_wizard import CalibrationWizard
-from gui.styles import LIGHT_SAAS_THEME_QSS
+from gui.styles import (
+    CLAYMORPHISM_THEME_QSS,
+    CLAY_BORDER,
+    CLAY_BORDER_BOTTOM,
+    CLAY_CANVAS,
+    CLAY_SURFACE,
+    CLAY_TEXT_PRIMARY,
+    CLAY_TEXT_SECONDARY,
+    get_badge_stylesheet,
+)
 from gui.widgets.control_bar import ControlBarWidget
 from gui.widgets.ai_cursor_widget import AICursorWidget
-from gui.widgets.jadoo_assistant_widget import JadooAssistantWidget
 from gui.widgets.settings_tab import SettingsTabWidget
-from gui.widgets.task_agent_widget import TaskAgentWidget
 from gui.widgets.telemetry_cards import StatusBadge, TelemetryCardsWidget
 from gui.widgets.video_widget import VideoWidget
 from gui.widgets.voice_control_widget import VoiceControlWidget
 from gui.floating_panel import FloatingControlPanel
 from gui.worker import VisionWorker
-from jadoo_assistant.assistant_worker import JadooWorker
-from task_agent.task_manager import TaskManager
 from utils.logger import logger
 from utils.resource import get_icon_path
 from voice_engine.command_registry import AccessibilityCommand
@@ -62,7 +68,7 @@ def is_windows_key_pressed(vk: int) -> bool:
 
 
 class StatusCard(QFrame):
-    """Clean minimalist SaaS status card with subtle state tinting and hover styling."""
+    """Claymorphism 3D status card with tactile depth and state-aware tinting."""
 
     def __init__(
         self, title: str, initial_status: str, initial_state: str = "NORMAL", parent: Optional[QWidget] = None
@@ -72,8 +78,8 @@ class StatusCard(QFrame):
         self._title_text = title
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(12, 10, 12, 10)
-        layout.setSpacing(3)
+        layout.setContentsMargins(14, 12, 14, 12)
+        layout.setSpacing(4)
 
         self.lbl_title = QLabel(title)
         layout.addWidget(self.lbl_title)
@@ -88,42 +94,42 @@ class StatusCard(QFrame):
         state_u = state.upper()
         if state_u in ("OK", "ACTIVE", "CONNECTED", "ENABLED", "COMPLETE", "CALIBRATED"):
             self.setStyleSheet(
-                "QFrame#status_card { background-color: #0F231A; border: 1px solid #065F46; border-radius: 8px; }"
-                "QFrame#status_card:hover { border-color: #059669; }"
+                "QFrame#status_card { background-color: #ECFDF5; border: 1px solid #A7F3D0; border-bottom: 3px solid #86EFAC; border-radius: 12px; }"
+                "QFrame#status_card:hover { border-color: #6EE7B7; border-bottom: 3px solid #34D399; }"
             )
-            self.lbl_title.setStyleSheet("font-size: 11px; font-weight: 600; color: #6EE7B7;")
-            self.lbl_status.setStyleSheet("font-size: 13px; font-weight: 700; color: #A7F3D0;")
-        elif state_u in ("WARNING", "SEARCHING", "PENDING", "CALIBRATING"):
+            self.lbl_title.setStyleSheet("font-size: 11px; font-weight: 700; color: #065F46; letter-spacing: 0.3px;")
+            self.lbl_status.setStyleSheet("font-size: 14px; font-weight: 800; color: #047857;")
+        elif state_u in ("WARNING", "SEARCHING", "PENDING", "CALIBRATING", "PAUSED"):
             self.setStyleSheet(
-                "QFrame#status_card { background-color: #261A0C; border: 1px solid #854D0E; border-radius: 8px; }"
-                "QFrame#status_card:hover { border-color: #D97706; }"
+                "QFrame#status_card { background-color: #FFFBEB; border: 1px solid #FDE68A; border-bottom: 3px solid #FCD34D; border-radius: 12px; }"
+                "QFrame#status_card:hover { border-color: #FCD34D; border-bottom: 3px solid #F59E0B; }"
             )
-            self.lbl_title.setStyleSheet("font-size: 11px; font-weight: 600; color: #FCD34D;")
-            self.lbl_status.setStyleSheet("font-size: 13px; font-weight: 700; color: #FDE68A;")
+            self.lbl_title.setStyleSheet("font-size: 11px; font-weight: 700; color: #92400E; letter-spacing: 0.3px;")
+            self.lbl_status.setStyleSheet("font-size: 14px; font-weight: 800; color: #B45309;")
         elif state_u in ("ERROR", "STOPPED", "OFFLINE", "EMERGENCY"):
             self.setStyleSheet(
-                "QFrame#status_card { background-color: #241114; border: 1px solid #991B1B; border-radius: 8px; }"
-                "QFrame#status_card:hover { border-color: #DC2626; }"
+                "QFrame#status_card { background-color: #FEF2F2; border: 1px solid #FECACA; border-bottom: 3px solid #FCA5A5; border-radius: 12px; }"
+                "QFrame#status_card:hover { border-color: #FCA5A5; border-bottom: 3px solid #EF4444; }"
             )
-            self.lbl_title.setStyleSheet("font-size: 11px; font-weight: 600; color: #FCA5A5;")
-            self.lbl_status.setStyleSheet("font-size: 13px; font-weight: 700; color: #FECACA;")
+            self.lbl_title.setStyleSheet("font-size: 11px; font-weight: 700; color: #991B1B; letter-spacing: 0.3px;")
+            self.lbl_status.setStyleSheet("font-size: 14px; font-weight: 800; color: #DC2626;")
         else:
             self.setStyleSheet(
-                "QFrame#status_card { background-color: #1A1C22; border: 1px solid #353942; border-radius: 8px; }"
-                "QFrame#status_card:hover { border-color: #4B5260; }"
+                "QFrame#status_card { background-color: #FFFFFF; border: 1px solid #DFE4F0; border-bottom: 3px solid #D0D7E7; border-radius: 12px; }"
+                "QFrame#status_card:hover { border-color: #CBD5E1; border-bottom: 3px solid #94A3B8; }"
             )
-            self.lbl_title.setStyleSheet("font-size: 11px; font-weight: 600; color: #A7B0BC;")
-            self.lbl_status.setStyleSheet("font-size: 13px; font-weight: 700; color: #F5F5F5;")
+            self.lbl_title.setStyleSheet("font-size: 11px; font-weight: 700; color: #5B6275; letter-spacing: 0.3px;")
+            self.lbl_status.setStyleSheet("font-size: 14px; font-weight: 800; color: #1E2229;")
 
 
 class MainWindow(QMainWindow):
-    """Primary application desktop window featuring a clean minimalist SaaS interface."""
+    """Primary application desktop window featuring a clean Claymorphism 3D interface."""
 
     def __init__(self, settings: Optional[AppSettings] = None) -> None:
         super().__init__()
         self.settings: AppSettings = settings if settings is not None else get_settings()
 
-        self.setWindowTitle("HeadMouseAI — Autonomous AI Agent & Hands-Free Vision Control")
+        self.setWindowTitle("HeadMouseAI — Hands-Free Vision Mouse & Accessibility Control")
         self.resize(1240, 820)
         self.setMinimumSize(960, 680)
 
@@ -138,18 +144,15 @@ class MainWindow(QMainWindow):
         if not app_icon.isNull():
             self.setWindowIcon(app_icon)
 
-        self.setStyleSheet(LIGHT_SAAS_THEME_QSS)
+        self.setStyleSheet(CLAYMORPHISM_THEME_QSS)
 
         # Subsystems
         self.worker: Optional[VisionWorker] = None
         self.voice_worker: Optional[VoiceWorker] = None
-        self.jadoo_worker: Optional[JadooWorker] = None
         self.text_injector: Optional[TextInjector] = None
-        self.jadoo_widget: Optional[JadooAssistantWidget] = None
         self.ai_cursor_widget: Optional[AICursorWidget] = None
-        self.task_agent_widget: Optional[TaskAgentWidget] = None
-        self.task_manager: Optional[TaskManager] = None
         self.keyboard_controller: KeyboardActionController = KeyboardActionController()
+        self.input_coordinator: Optional[InputOwnershipCoordinator] = None
         self.floating_panel: Optional[FloatingControlPanel] = None
         self._prev_f8: bool = False
         self._prev_f9: bool = False
@@ -157,14 +160,19 @@ class MainWindow(QMainWindow):
         self._last_f9_trigger_time: float = 0.0
         self._calib_dialog: Optional[CalibrationWizard] = None
         self._diagnostics_visible: bool = False
+        self._is_closing: bool = False
+        self._welcome_timer: Optional[QTimer] = None
 
         self._init_ui()
         self._init_worker()
         self._init_hotkeys()
 
-        # Check for first launch onboarding guide
+        # Check for first launch onboarding guide (stoppable single-shot timer)
         if not getattr(self.settings.gui, "first_launch_done", False):
-            QTimer.singleShot(400, self._show_first_launch_welcome)
+            self._welcome_timer = QTimer(self)
+            self._welcome_timer.setSingleShot(True)
+            self._welcome_timer.timeout.connect(self._show_first_launch_welcome)
+            self._welcome_timer.start(400)
 
     def _init_ui(self) -> None:
         central = QWidget()
@@ -194,11 +202,11 @@ class MainWindow(QMainWindow):
         title_box = QVBoxLayout()
         title_box.setSpacing(1)
         lbl_brand = QLabel("HEADMOUSE AI")
-        lbl_brand.setStyleSheet("font-size: 18px; font-weight: 800; color: #F2F0EA; letter-spacing: 0.5px;")
+        lbl_brand.setStyleSheet("font-size: 18px; font-weight: 800; color: #1E2229; letter-spacing: 0.5px;")
         title_box.addWidget(lbl_brand)
 
-        lbl_subtitle = QLabel("Hands-Free Vision Control • Autonomous AI Computer-Use Agent")
-        lbl_subtitle.setStyleSheet("font-size: 11px; color: #B9C0C7; font-weight: 500;")
+        lbl_subtitle = QLabel("Hands-Free Vision Mouse • Facial Gestures • Accessibility Control")
+        lbl_subtitle.setStyleSheet("font-size: 11px; color: #5B6275; font-weight: 600;")
         title_box.addWidget(lbl_subtitle)
         hdr_layout.addLayout(title_box)
 
@@ -207,26 +215,27 @@ class MainWindow(QMainWindow):
         # Quick-Trigger Button for Always-On-Top Floating HUD Panel
         self.btn_header_hud = QPushButton("✦ Floating HUD")
         self.btn_header_hud.setToolTip("Toggle Always-On-Top Accessible Floating HUD Panel")
-        self.btn_header_hud.setFixedHeight(28)
+        self.btn_header_hud.setFixedHeight(30)
         self.btn_header_hud.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_header_hud.setStyleSheet("""
             QPushButton {
-                background-color: #2D3137;
-                color: #F2F0EA;
-                border: 1px solid #34383D;
-                border-radius: 6px;
-                padding: 4px 12px;
+                background-color: #EEF2FF;
+                color: #4338CA;
+                border: 1px solid #C7D2FE;
+                border-bottom: 2px solid #A5B4FC;
+                border-radius: 8px;
+                padding: 4px 14px;
                 font-size: 11px;
                 font-weight: 700;
                 letter-spacing: 0.3px;
             }
             QPushButton:hover {
-                background-color: #383D45;
-                border-color: #89958C;
-                color: #FFFFFF;
+                background-color: #E0E7FF;
+                border-color: #818CF8;
             }
             QPushButton:pressed {
-                background-color: #17191C;
+                border-bottom: 1px solid #818CF8;
+                margin-top: 2px;
             }
         """)
         self.btn_header_hud.clicked.connect(self._toggle_floating_panel_visibility)
@@ -249,26 +258,22 @@ class MainWindow(QMainWindow):
         self.hdr_badge_voice.setFixedWidth(96)
         hdr_layout.addWidget(self.hdr_badge_voice)
 
-        self.hdr_badge_jadoo = StatusBadge("JADOO IDLE")
-        self.hdr_badge_jadoo.setFixedWidth(96)
-        hdr_layout.addWidget(self.hdr_badge_jadoo)
-
         main_layout.addWidget(hdr)
 
-        # ---------------- Tabbed Navigation (Clean Top Bar) ---------------- #
-        # Exactly: Dashboard | Live Tracking | Settings | Help
+        # ---------------- Tabbed Navigation (3-Tab Architecture) ---------------- #
+        # Exactly: Dashboard | Head Mouse | Settings
         self.tabs = QTabWidget()
         self.tabs.currentChanged.connect(self._on_tab_changed)
 
-        # Tab 1: Dashboard
+        # Tab 0: Dashboard
         tab_dash = self._create_dashboard_tab()
         self.tabs.addTab(tab_dash, "Dashboard")
 
-        # Tab 2: Live Tracking
-        tab_live = self._create_live_tracking_tab()
-        self.tabs.addTab(tab_live, "Live Tracking")
+        # Tab 1: Head Mouse
+        tab_headmouse = self._create_headmouse_tab()
+        self.tabs.addTab(tab_headmouse, "Head Mouse")
 
-        # Tab 3: Settings
+        # Tab 2: Settings
         self.settings_tab = SettingsTabWidget(self.settings)
         self.settings_tab.sig_settings_changed.connect(self._on_settings_changed)
         self.settings_tab.sig_camera_changed.connect(self._on_camera_changed)
@@ -281,67 +286,59 @@ class MainWindow(QMainWindow):
         self.settings_tab.sig_voice_enabled_changed.connect(self._on_voice_enabled_changed)
         self.settings_tab.sig_voice_threshold_changed.connect(self._on_voice_threshold_changed)
         self.settings_tab.sig_groq_key_changed.connect(self._on_groq_key_changed)
-        self.settings_tab.sig_gemini_key_changed.connect(self._on_gemini_key_changed)
         self.settings_tab.sig_stt_mode_changed.connect(self._on_stt_mode_changed)
-        self.settings_tab.sig_tts_toggled.connect(self._on_tts_toggled)
         self.tabs.addTab(self.settings_tab, "Settings")
-
-        # Tab 4: Help
-        tab_help = self._create_help_tab()
-        self.tabs.addTab(tab_help, "Help")
 
         main_layout.addWidget(self.tabs, 1)
 
         # ---------------- Status Bar ---------------- #
         self.status_bar = QStatusBar()
         self.setStatusBar(self.status_bar)
-        self.lbl_status = QLabel("System Ready | Real Mouse: DISABLED (Press F8 to enable)")
-        self.lbl_status.setStyleSheet("color: #A1A1AA; font-weight: 500;")
+        self.lbl_status = QLabel("HeadMouseAI Ready | Real Mouse: DISABLED (Press F8 to enable) | F9: Emergency Stop")
+        self.lbl_status.setStyleSheet("color: #5B6275; font-weight: 600;")
         self.status_bar.addWidget(self.lbl_status)
 
     def _create_dashboard_tab(self) -> QWidget:
-        """Create clean minimalist Dashboard tab with dual mouse control, 2-column layout, and scroll area."""
+        """Create clean minimalist Dashboard tab with dual mouse control, 4 status cards, and feature launchers."""
         container = QWidget()
         v_layout = QVBoxLayout(container)
-        v_layout.setContentsMargins(10, 8, 10, 8)
-        v_layout.setSpacing(10)
+        v_layout.setContentsMargins(14, 12, 14, 12)
+        v_layout.setSpacing(14)
 
         # 1. Dual Mouse Input Ownership Selector Bar
         ownership_frame = QFrame()
         ownership_frame.setStyleSheet("""
             QFrame {
-                background-color: #222529;
-                border: 1px solid #34383D;
-                border-radius: 8px;
+                background-color: #FFFFFF;
+                border: 1px solid #DFE4F0;
+                border-bottom: 2px solid #D0D7E7;
+                border-radius: 10px;
                 padding: 4px;
             }
         """)
         of_layout = QHBoxLayout(ownership_frame)
-        of_layout.setContentsMargins(10, 4, 10, 4)
-        of_layout.setSpacing(8)
+        of_layout.setContentsMargins(12, 6, 12, 6)
+        of_layout.setSpacing(10)
 
         lbl_owner_title = QLabel("DUAL MOUSE CONTROL:")
-        lbl_owner_title.setStyleSheet("font-size: 11px; font-weight: 800; color: #B9C0C7; letter-spacing: 0.5px;")
+        lbl_owner_title.setStyleSheet("font-size: 11px; font-weight: 800; color: #5B6275; letter-spacing: 0.5px;")
         of_layout.addWidget(lbl_owner_title)
 
         self.btn_mode_manual = QPushButton("🖐️ MANUAL")
         self.btn_mode_manual.setToolTip("Physical mouse and keyboard only")
-        self.btn_mode_headmouse = QPushButton("👤 HEADMOUSE (NOSE)")
+        self.btn_mode_headmouse = QPushButton("👤 HEAD MOUSE (NOSE)")
         self.btn_mode_headmouse.setToolTip("Control cursor with face/nose movements and wink clicks")
-        self.btn_mode_agent = QPushButton("🤖 AUTONOMOUS AI")
-        self.btn_mode_agent.setToolTip("Autonomous AI computer agent operates Windows")
         self.btn_mode_paused = QPushButton("⏸️ PAUSED")
         self.btn_mode_paused.setToolTip("Pause all automated inputs immediately")
 
         self._ownership_buttons = [
             ("MANUAL_MODE", self.btn_mode_manual),
             ("HEADMOUSE_MODE", self.btn_mode_headmouse),
-            ("AGENT_MODE", self.btn_mode_agent),
             ("PAUSED_MODE", self.btn_mode_paused),
         ]
 
         for mode_key, btn in self._ownership_buttons:
-            btn.setFixedHeight(28)
+            btn.setFixedHeight(30)
             btn.setCursor(Qt.CursorShape.PointingHandCursor)
             btn.clicked.connect(lambda checked=False, m=mode_key: self._set_input_mode(m))
             of_layout.addWidget(btn)
@@ -351,7 +348,7 @@ class MainWindow(QMainWindow):
 
         # 2. Status Panel (4 prominent status cards)
         panel_status = QHBoxLayout()
-        panel_status.setSpacing(10)
+        panel_status.setSpacing(12)
 
         self.card_cam = StatusCard("Camera Stream", "Offline", "OFFLINE")
         panel_status.addWidget(self.card_cam)
@@ -359,89 +356,145 @@ class MainWindow(QMainWindow):
         self.card_face = StatusCard("Face Detection", "Searching...", "WARNING")
         panel_status.addWidget(self.card_face)
 
-        self.card_calib = StatusCard("Calibration", "Ready", "OK")
-        panel_status.addWidget(self.card_calib)
+        self.card_nose = StatusCard("Nose Tracking", "Idle", "NORMAL")
+        panel_status.addWidget(self.card_nose)
+        self.card_calib = self.card_nose  # Compatibility alias
 
-        self.card_mouse = StatusCard("Active Mouse Mode", "MANUAL", "NORMAL")
+        self.card_mouse = StatusCard("Active Control Mode", "MANUAL", "NORMAL")
         panel_status.addWidget(self.card_mouse)
 
         v_layout.addLayout(panel_status)
 
-        # 3. Two-Column Split Layout for Complete Dual Control
-        cols_layout = QHBoxLayout()
-        cols_layout.setSpacing(12)
+        # 3. Quick Access Feature Cards (3 tactile Claymorphism cards)
+        features_row = QHBoxLayout()
+        features_row.setSpacing(14)
 
-        # ---- Left Column: Vision & HeadMouseAI Hands-Free Control ---- #
-        left_col = QVBoxLayout()
-        left_col.setSpacing(8)
+        # Feature 1: Head Mouse
+        card_hm = QFrame()
+        card_hm.setStyleSheet("""
+            QFrame {
+                background-color: #FFFFFF;
+                border: 1px solid #DFE4F0;
+                border-bottom: 3px solid #D0D7E7;
+                border-radius: 14px;
+                padding: 16px;
+            }
+            QFrame:hover {
+                border-color: #CBD5E1;
+                border-bottom: 3px solid #94A3B8;
+            }
+        """)
+        chm_layout = QVBoxLayout(card_hm)
+        chm_layout.setSpacing(10)
+        lbl_hm_title = QLabel("👤 Vision Head Mouse")
+        lbl_hm_title.setStyleSheet("font-size: 15px; font-weight: 800; color: #1E2229;")
+        chm_layout.addWidget(lbl_hm_title)
+        lbl_hm_desc = QLabel(
+            "Control the Windows cursor using MediaPipe nose-tip tracking, "
+            "perform clicks with left/right eye winks, and scroll by smiling."
+        )
+        lbl_hm_desc.setWordWrap(True)
+        lbl_hm_desc.setStyleSheet("color: #5B6275; font-size: 12px; line-height: 1.4;")
+        chm_layout.addWidget(lbl_hm_desc)
+        chm_layout.addStretch(1)
 
-        # Main Camera Preview
-        self.video_widget = VideoWidget()
-        self.video_widget.setMinimumSize(360, 240)
-        self.video_widget.setMaximumHeight(320)
-        left_col.addWidget(self.video_widget)
+        btn_open_hm = QPushButton("Open Head Mouse Tab ▶")
+        btn_open_hm.setCursor(Qt.CursorShape.PointingHandCursor)
+        btn_open_hm.setStyleSheet("""
+            QPushButton {
+                background-color: #6366F1; color: #FFFFFF;
+                border: 1px solid #4F46E5; border-bottom: 3px solid #3730A3;
+                border-radius: 8px; font-weight: 700; padding: 8px 14px;
+            }
+            QPushButton:hover { background-color: #4F46E5; }
+            QPushButton:pressed { border-bottom: 1px solid #3730A3; margin-top: 2px; }
+        """)
+        btn_open_hm.clicked.connect(lambda: self.tabs.setCurrentIndex(1))
+        chm_layout.addWidget(btn_open_hm)
 
-        # Main Controls Bar
-        self.control_bar = ControlBarWidget()
-        self.control_bar.sig_start_requested.connect(self._on_start_tracking)
-        self.control_bar.sig_stop_requested.connect(self._on_stop_tracking)
-        self.control_bar.sig_mouse_toggle_requested.connect(self._on_toggle_real_mouse)
-        self.control_bar.sig_emergency_requested.connect(self._on_emergency_stop)
-        self.control_bar.sig_calibrate_requested.connect(self._on_calibrate_requested)
-        self.control_bar.sig_reset_requested.connect(self._on_reset_requested)
-        left_col.addWidget(self.control_bar)
+        btn_toggle_mouse_dash = QPushButton("Toggle Mouse Control [F8]")
+        btn_toggle_mouse_dash.setCursor(Qt.CursorShape.PointingHandCursor)
+        btn_toggle_mouse_dash.setStyleSheet("""
+            QPushButton {
+                background-color: #FFFFFF; color: #1E2229;
+                border: 1px solid #DFE4F0; border-bottom: 3px solid #CBD5E1;
+                border-radius: 8px; font-weight: 700; padding: 6px 14px;
+            }
+            QPushButton:hover { background-color: #F8FAFC; }
+            QPushButton:pressed { border-bottom: 1px solid #CBD5E1; margin-top: 2px; }
+        """)
+        btn_toggle_mouse_dash.clicked.connect(self._on_toggle_real_mouse)
+        chm_layout.addWidget(btn_toggle_mouse_dash)
+        features_row.addWidget(card_hm, 1)
 
-        # Jadoo AI Cursor Control Card (HeadMouseAI)
-        self.ai_cursor_widget = AICursorWidget(self.settings, self)
-        self.ai_cursor_widget.sig_cursor_on.connect(self._on_ai_cursor_on)
-        self.ai_cursor_widget.sig_cursor_off.connect(self._on_ai_cursor_off)
-        self.ai_cursor_widget.sig_cursor_pause.connect(self._on_ai_cursor_pause)
-        self.ai_cursor_widget.sig_cursor_resume.connect(self._on_ai_cursor_resume)
-        self.ai_cursor_widget.sig_calibrate.connect(self._on_calibrate_requested)
-        self.ai_cursor_widget.sig_recenter.connect(lambda: self._on_reset_requested(confirm=False))
-        self.ai_cursor_widget.sig_open_settings.connect(lambda: self.tabs.setCurrentIndex(2))
-        self.ai_cursor_widget.sig_sensitivity_changed.connect(self._on_cursor_sensitivity_changed)
-        self.ai_cursor_widget.sig_smoothing_changed.connect(self._on_cursor_smoothing_changed)
-        left_col.addWidget(self.ai_cursor_widget)
-        left_col.addStretch(1)
+        # Feature 2: Neutral Calibration & Accessibility HUD
+        card_calib = QFrame()
+        card_calib.setStyleSheet("""
+            QFrame {
+                background-color: #FFFFFF;
+                border: 1px solid #DFE4F0;
+                border-bottom: 3px solid #D0D7E7;
+                border-radius: 14px;
+                padding: 16px;
+            }
+            QFrame:hover {
+                border-color: #CBD5E1;
+                border-bottom: 3px solid #94A3B8;
+            }
+        """)
+        cc_layout = QVBoxLayout(card_calib)
+        cc_layout.setSpacing(10)
+        lbl_cc_title = QLabel("🎯 Calibration & Floating HUD")
+        lbl_cc_title.setStyleSheet("font-size: 15px; font-weight: 800; color: #1E2229;")
+        cc_layout.addWidget(lbl_cc_title)
+        lbl_cc_desc = QLabel(
+            "Recenter tracking coordinates to your resting neutral position at any time, "
+            "or open the always-on-top draggable floating control panel for compact hands-free access."
+        )
+        lbl_cc_desc.setWordWrap(True)
+        lbl_cc_desc.setStyleSheet("color: #5B6275; font-size: 12px; line-height: 1.4;")
+        cc_layout.addWidget(lbl_cc_desc)
+        cc_layout.addStretch(1)
 
-        cols_layout.addLayout(left_col, 5)
+        btn_recenter_dash = QPushButton("Recenter Tracking [R]")
+        btn_recenter_dash.setCursor(Qt.CursorShape.PointingHandCursor)
+        btn_recenter_dash.setStyleSheet("""
+            QPushButton {
+                background-color: #FFFFFF; color: #1E2229;
+                border: 1px solid #DFE4F0; border-bottom: 3px solid #CBD5E1;
+                border-radius: 8px; font-weight: 700; padding: 8px 14px;
+            }
+            QPushButton:hover { background-color: #F8FAFC; }
+            QPushButton:pressed { border-bottom: 1px solid #CBD5E1; margin-top: 2px; }
+        """)
+        btn_recenter_dash.clicked.connect(lambda: self._on_reset_requested(confirm=False))
+        cc_layout.addWidget(btn_recenter_dash)
 
-        # ---- Right Column: Voice & Autonomous AI Agent ---- #
-        right_col = QVBoxLayout()
-        right_col.setSpacing(8)
+        btn_hud_dash = QPushButton("✦ Toggle Floating HUD")
+        btn_hud_dash.setCursor(Qt.CursorShape.PointingHandCursor)
+        btn_hud_dash.setStyleSheet("""
+            QPushButton {
+                background-color: #EEF2FF; color: #4338CA;
+                border: 1px solid #C7D2FE; border-bottom: 3px solid #A5B4FC;
+                border-radius: 8px; font-weight: 700; padding: 6px 14px;
+            }
+            QPushButton:hover { background-color: #E0E7FF; }
+            QPushButton:pressed { border-bottom: 1px solid #A5B4FC; margin-top: 2px; }
+        """)
+        btn_hud_dash.clicked.connect(self._toggle_floating_panel_visibility)
+        cc_layout.addWidget(btn_hud_dash)
+        features_row.addWidget(card_calib, 1)
 
-        # Jadoo Voice Subsystem Card
-        self.voice_widget = VoiceControlWidget()
-        self.voice_widget.sig_toggle_dictation.connect(self._on_toggle_dictation)
-        self.voice_widget.sig_insert_text.connect(self._on_insert_dictation_text)
-        self.voice_widget.sig_language_changed.connect(self._on_voice_lang_changed)
-        self.voice_widget.set_language(getattr(self.settings.voice, "language", "en"))
-        right_col.addWidget(self.voice_widget)
+        v_layout.addLayout(features_row)
 
-        # Jadoo AI Assistant Widget
-        self.jadoo_widget = JadooAssistantWidget(self.settings, self)
-        self.jadoo_widget.sig_ask_query.connect(self._on_jadoo_ask)
-        self.jadoo_widget.sig_insert_response.connect(self._on_jadoo_insert_text)
-        right_col.addWidget(self.jadoo_widget)
-
-        # Autonomous AI Computer Task Agent Widget
-        self.task_agent_widget = TaskAgentWidget(None, self)
-        right_col.addWidget(self.task_agent_widget)
-        right_col.addStretch(1)
-
-        cols_layout.addLayout(right_col, 5)
-
-        v_layout.addLayout(cols_layout)
-
-        # 4. Expandable Advanced Details Section
+        # 4. Expandable Diagnostics Section
         exp_header = QHBoxLayout()
-        self.btn_toggle_diagnostics = QPushButton("▼ Show Advanced Details")
+        self.btn_toggle_diagnostics = QPushButton("▼ Show Live Diagnostics && Performance")
         self.btn_toggle_diagnostics.setFixedHeight(28)
         self.btn_toggle_diagnostics.setStyleSheet(
-            "QPushButton { background-color: #202226; color: #A1A1AA; border: 1px solid #2E323A; "
-            "border-radius: 6px; font-size: 11px; font-weight: 600; padding: 2px 14px; }"
-            "QPushButton:hover { background-color: #292C32; color: #F5F5F5; border-color: #3F434C; }"
+            "QPushButton { background-color: #FFFFFF; color: #5B6275; border: 1px solid #DFE4F0; "
+            "border-bottom: 2px solid #CBD5E1; border-radius: 6px; font-size: 11px; font-weight: 700; padding: 2px 14px; }"
+            "QPushButton:hover { background-color: #F8FAFC; color: #1E2229; }"
         )
         self.btn_toggle_diagnostics.clicked.connect(self._toggle_advanced_details)
         exp_header.addWidget(self.btn_toggle_diagnostics)
@@ -451,45 +504,46 @@ class MainWindow(QMainWindow):
         # Diagnostics Container (collapsed by default)
         self.diagnostics_container = QFrame()
         self.diagnostics_container.setStyleSheet(
-            "QFrame { background-color: #181A1F; border: 1px solid #2E323A; border-radius: 8px; padding: 8px; }"
+            "QFrame { background-color: #FFFFFF; border: 1px solid #DFE4F0; border-bottom: 3px solid #D0D7E7; border-radius: 12px; padding: 10px; }"
         )
         diag_grid = QGridLayout(self.diagnostics_container)
-        diag_grid.setContentsMargins(10, 8, 10, 8)
+        diag_grid.setContentsMargins(14, 10, 14, 10)
         diag_grid.setHorizontalSpacing(16)
-        diag_grid.setVerticalSpacing(6)
+        diag_grid.setVerticalSpacing(8)
 
         diag_grid.addWidget(self._make_diag_lbl("Pipeline FPS:"), 0, 0)
         self.lbl_dash_fps = QLabel("0.0 FPS")
-        self.lbl_dash_fps.setStyleSheet("font-weight: 600; color: #60A5FA; font-family: 'Consolas', monospace;")
+        self.lbl_dash_fps.setStyleSheet("font-weight: 700; color: #2563EB; font-family: 'Consolas', monospace;")
         diag_grid.addWidget(self.lbl_dash_fps, 0, 1)
 
         diag_grid.addWidget(self._make_diag_lbl("Inference Latency:"), 0, 2)
         self.lbl_dash_inf = QLabel("0.0 ms")
-        self.lbl_dash_inf.setStyleSheet("font-weight: 600; color: #34D399; font-family: 'Consolas', monospace;")
+        self.lbl_dash_inf.setStyleSheet("font-weight: 700; color: #059669; font-family: 'Consolas', monospace;")
         diag_grid.addWidget(self.lbl_dash_inf, 0, 3)
 
         diag_grid.addWidget(self._make_diag_lbl("Left Eye EAR:"), 1, 0)
         self.lbl_dash_lear = QLabel("0.00 [OPEN]")
-        self.lbl_dash_lear.setStyleSheet("color: #E4E4E7; font-family: 'Consolas', monospace; font-weight: 600;")
+        self.lbl_dash_lear.setStyleSheet("color: #1E2229; font-family: 'Consolas', monospace; font-weight: 700;")
         diag_grid.addWidget(self.lbl_dash_lear, 1, 1)
 
         diag_grid.addWidget(self._make_diag_lbl("Right Eye EAR:"), 1, 2)
         self.lbl_dash_rear = QLabel("0.00 [OPEN]")
-        self.lbl_dash_rear.setStyleSheet("color: #E4E4E7; font-family: 'Consolas', monospace; font-weight: 600;")
+        self.lbl_dash_rear.setStyleSheet("color: #1E2229; font-family: 'Consolas', monospace; font-weight: 700;")
         diag_grid.addWidget(self.lbl_dash_rear, 1, 3)
 
         diag_grid.addWidget(self._make_diag_lbl("System Load:"), 2, 0)
         self.lbl_dash_sys = QLabel("CPU: 0% | RAM: 0 MB")
-        self.lbl_dash_sys.setStyleSheet("color: #A1A1AA; font-family: 'Consolas', monospace; font-weight: 500;")
+        self.lbl_dash_sys.setStyleSheet("color: #5B6275; font-family: 'Consolas', monospace; font-weight: 600;")
         diag_grid.addWidget(self.lbl_dash_sys, 2, 1)
 
         diag_grid.addWidget(self._make_diag_lbl("Active Mode:"), 2, 2)
         self.lbl_dash_mode = QLabel("NORMAL")
-        self.lbl_dash_mode.setStyleSheet("font-weight: 600; color: #F5F5F5;")
+        self.lbl_dash_mode.setStyleSheet("font-weight: 700; color: #1E2229;")
         diag_grid.addWidget(self.lbl_dash_mode, 2, 3)
 
         self.diagnostics_container.setVisible(False)
         v_layout.addWidget(self.diagnostics_container)
+        v_layout.addStretch(1)
 
         # Wrap in clean, seamless scroll area so content adjusts cleanly at all sizes
         scroll = QScrollArea()
@@ -505,50 +559,88 @@ class MainWindow(QMainWindow):
         tab_layout.addWidget(scroll)
         return tab
 
-    def _create_live_tracking_tab(self) -> QWidget:
-        """Create dedicated Live Tracking tab with full-width diagnostic cards."""
-        tab = QWidget()
-        layout = QHBoxLayout(tab)
-        layout.setContentsMargins(14, 14, 14, 14)
-        layout.setSpacing(14)
+    def _create_headmouse_tab(self) -> QWidget:
+        """Create dedicated Head Mouse tab with camera preview, controls, sliders, and full telemetry sidebar."""
+        container = QWidget()
+        v_layout = QVBoxLayout(container)
+        v_layout.setContentsMargins(12, 10, 12, 10)
+        v_layout.setSpacing(10)
 
-        # Full detailed telemetry sidebar
+        cols_layout = QHBoxLayout()
+        cols_layout.setSpacing(14)
+
+        # Left Column: Camera, Controls & HeadMouseAI settings
+        left_col = QVBoxLayout()
+        left_col.setSpacing(10)
+
+        # Video Preview
+        self.video_widget = VideoWidget()
+        self.video_widget.setMinimumSize(380, 260)
+        self.video_widget.setMaximumHeight(340)
+        left_col.addWidget(self.video_widget)
+
+        # Main Controls Bar
+        self.control_bar = ControlBarWidget()
+        self.control_bar.sig_start_requested.connect(self._on_start_tracking)
+        self.control_bar.sig_stop_requested.connect(self._on_stop_tracking)
+        self.control_bar.sig_mouse_toggle_requested.connect(self._on_toggle_real_mouse)
+        self.control_bar.sig_emergency_requested.connect(self._on_emergency_stop)
+        self.control_bar.sig_calibrate_requested.connect(self._on_calibrate_requested)
+        self.control_bar.sig_reset_requested.connect(self._on_reset_requested)
+        left_col.addWidget(self.control_bar)
+
+        # HeadMouseAI Cursor Engine Card
+        self.ai_cursor_widget = AICursorWidget(self.settings, self)
+        self.ai_cursor_widget.sig_cursor_on.connect(self._on_ai_cursor_on)
+        self.ai_cursor_widget.sig_cursor_off.connect(self._on_ai_cursor_off)
+        self.ai_cursor_widget.sig_cursor_pause.connect(self._on_ai_cursor_pause)
+        self.ai_cursor_widget.sig_cursor_resume.connect(self._on_ai_cursor_resume)
+        self.ai_cursor_widget.sig_calibrate.connect(self._on_calibrate_requested)
+        self.ai_cursor_widget.sig_recenter.connect(lambda: self._on_reset_requested(confirm=False))
+        self.ai_cursor_widget.sig_open_settings.connect(lambda: self.tabs.setCurrentIndex(2))
+        self.ai_cursor_widget.sig_sensitivity_changed.connect(self._on_cursor_sensitivity_changed)
+        self.ai_cursor_widget.sig_smoothing_changed.connect(self._on_cursor_smoothing_changed)
+        left_col.addWidget(self.ai_cursor_widget)
+
+        # Voice Control Widget (Hands-free commands & dictation)
+        self.voice_widget = VoiceControlWidget()
+        self.voice_widget.sig_toggle_dictation.connect(self._on_toggle_dictation)
+        self.voice_widget.sig_insert_text.connect(self._on_insert_dictation_text)
+        self.voice_widget.sig_language_changed.connect(self._on_voice_lang_changed)
+        self.voice_widget.set_language(getattr(self.settings.voice, "language", "en"))
+        left_col.addWidget(self.voice_widget)
+
+        left_col.addStretch(1)
+        cols_layout.addLayout(left_col, 5)
+
+        # Right Column: Full Telemetry Sidebar
+        right_col = QVBoxLayout()
+        right_col.setSpacing(10)
+
         self.telemetry_widget = TelemetryCardsWidget()
-        self.telemetry_widget.setMinimumWidth(420)
-        layout.addWidget(self.telemetry_widget, 0)
+        self.telemetry_widget.setMinimumWidth(380)
+        right_col.addWidget(self.telemetry_widget)
+        right_col.addStretch(1)
 
-        # Informational companion panel explaining live metrics
-        info_panel = QFrame()
-        info_panel.setStyleSheet(
-            "QFrame { background-color: #202226; border: 1px solid #2E323A; border-radius: 8px; padding: 16px; }"
-        )
-        iv = QVBoxLayout(info_panel)
-        iv.setSpacing(12)
+        cols_layout.addLayout(right_col, 4)
 
-        lbl_t_title = QLabel("Live Diagnostic Monitoring")
-        lbl_t_title.setStyleSheet("font-size: 16px; font-weight: 700; color: #F5F5F5;")
-        iv.addWidget(lbl_t_title)
+        v_layout.addLayout(cols_layout)
 
-        lbl_desc = QLabel(
-            "This tab provides comprehensive, real-time diagnostic signals for tracking performance:<br><br>"
-            "• <b style='color: #F5F5F5;'>Head Tracking</b>: Shows raw and smoothed displacement deltas from your neutral head center.<br>"
-            "• <b style='color: #F5F5F5;'>Eye Wink States</b>: Displays real-time Eye Aspect Ratios (EAR) and classified click events.<br>"
-            "• <b style='color: #F5F5F5;'>Facial Geometry</b>: Displays normalized mouth width and eyebrow elevation ratios.<br>"
-            "• <b style='color: #F5F5F5;'>Performance</b>: Real-time FPS, MediaPipe inference time in milliseconds, and memory usage.<br><br>"
-            "All data on this screen updates at the configured refresh rate with zero jitter or UI layout shifts."
-        )
-        lbl_desc.setTextFormat(Qt.TextFormat.RichText)
-        lbl_desc.setStyleSheet("color: #A1A1AA; font-size: 13px; line-height: 1.6;")
-        lbl_desc.setWordWrap(True)
-        iv.addWidget(lbl_desc)
-        iv.addStretch(1)
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        scroll.setFrameShape(QFrame.Shape.NoFrame)
+        scroll.setWidget(container)
 
-        layout.addWidget(info_panel, 1)
+        tab = QWidget()
+        tab_layout = QVBoxLayout(tab)
+        tab_layout.setContentsMargins(0, 0, 0, 0)
+        tab_layout.addWidget(scroll)
         return tab
 
     def _make_diag_lbl(self, text: str) -> QLabel:
         lbl = QLabel(text)
-        lbl.setStyleSheet("color: #A1A1AA; font-size: 11px; font-weight: 600;")
+        lbl.setStyleSheet("color: #5B6275; font-size: 11px; font-weight: 700;")
         return lbl
 
     def _toggle_advanced_details(self) -> None:
@@ -566,6 +658,8 @@ class MainWindow(QMainWindow):
 
     def _show_first_launch_welcome(self) -> None:
         """Display first-launch welcome modal if not previously dismissed."""
+        if getattr(self, "_is_closing", False) or not self.isVisible():
+            return
         from gui.dialogs.welcome_dialog import WelcomeDialog
 
         dlg = WelcomeDialog(self.settings, self)
@@ -634,9 +728,8 @@ class MainWindow(QMainWindow):
             "<tr><td style='color: #F5F5F5; font-family: Consolas, monospace;'><b>[C]</b></td><td>Launch Calibration Wizard to calibrate head posture and eye controls.</td></tr>"
             "<tr><td style='color: #F5F5F5; font-family: Consolas, monospace;'><b>[R]</b></td><td>Reset internal trackers and state machines to defaults.</td></tr>"
             "<tr><td style='color: #F5F5F5; font-family: Consolas, monospace;'><b>[Escape]</b></td><td>Safely exit the HeadMouseAI application.</td></tr>"
-            "<tr><td style='color: #F5F5F5; font-family: Consolas, monospace;'><b>[Ctrl+Space]</b></td><td>Focus Jadoo AI Assistant input for conversational queries or Hinglish rewrite.</td></tr>"
             "<tr><td style='color: #F5F5F5; font-family: Consolas, monospace;'><b>[Ctrl+Shift+D]</b></td><td>Toggle Hands-Free Dictation Mode ON/OFF.</td></tr>"
-            "<tr><td style='color: #6EE7B7; font-family: Consolas, monospace;'><b>'Hey Jadoo'</b></td><td>Hands-free voice wake word to activate Jadoo AI Assistant from speech.</td></tr>"
+            "<tr><td style='color: #6EE7B7; font-family: Consolas, monospace;'><b>Voice Commands</b></td><td>Hands-free voice commands to activate mouse, scrolling, and dictation.</td></tr>"
             "<tr><td style='color: #A7B0BC; font-family: Consolas, monospace;'><b>Corner Failsafe</b></td><td>Moving the physical mouse cursor to any screen corner immediately disengages automation.</td></tr>"
             "</table>"
             "</div>"
@@ -663,7 +756,7 @@ class MainWindow(QMainWindow):
         self.worker.sig_status_message.connect(self._on_status_message)
         self.worker.sig_alert.connect(self._on_alert_received)
 
-        # Initialize Jadoo VoiceWorker thread
+        # Initialize VoiceWorker thread
         self.voice_worker = VoiceWorker(self.settings, self)
         self.text_injector = TextInjector(restore_clipboard=self.settings.voice.restore_clipboard)
         self.voice_worker.sig_status.connect(self._on_voice_status_changed)
@@ -672,11 +765,10 @@ class MainWindow(QMainWindow):
         self.voice_worker.sig_command.connect(self._on_voice_command)
         self.voice_worker.sig_error.connect(self._on_voice_error)
         self.voice_worker.sig_dictation_state.connect(self.voice_widget.set_dictating_state)
-        self.voice_worker.sig_wake_word.connect(self._on_wake_word_detected)
         self.voice_worker.sig_engine_used.connect(self.voice_widget.set_engine)
 
-        # Initialize dashboard engine badge to reflect configured provider & key state
-        stt_mode = getattr(self.settings.jadoo, "stt_mode", "cloud_first") if hasattr(self.settings, "jadoo") else "cloud_first"
+        # Initialize dashboard engine badge to reflect configured STT mode
+        stt_mode = getattr(self.settings.voice, "stt_mode", "cloud_first")
         if stt_mode == "offline":
             self.voice_widget.set_engine("LOCAL WHISPER")
         elif not self.voice_worker.whisper.groq_client.is_configured:
@@ -687,14 +779,13 @@ class MainWindow(QMainWindow):
         if getattr(self.settings.voice, "enabled", True):
             self.voice_worker.start()
 
-        # Initialize Jadoo AI Assistant worker
-        self.jadoo_worker = JadooWorker(self.settings, self)
-        self.jadoo_worker.sig_jadoo_status.connect(self._on_jadoo_status_changed)
-        if self.jadoo_widget:
-            self.jadoo_worker.sig_jadoo_response.connect(self.jadoo_widget.set_response)
-            self.jadoo_worker.sig_jadoo_error.connect(self.jadoo_widget.set_error)
-        self.jadoo_worker.sig_speaking_state.connect(self._on_jadoo_speaking_state)
-        self.jadoo_worker.start()
+        # Initialize InputOwnershipCoordinator
+        self.input_coordinator = InputOwnershipCoordinator(
+            vision_worker=self.worker,
+            keyboard_controller=self.keyboard_controller,
+            parent=self,
+        )
+        self.input_coordinator.sig_mode_changed.connect(self._on_input_ownership_mode_changed)
 
         # Initialize Always-On-Top Floating Accessibility Control Panel
         self.floating_panel = FloatingControlPanel(self.settings, None)
@@ -707,36 +798,15 @@ class MainWindow(QMainWindow):
         self.floating_panel.sig_toggle_mouse.connect(self._on_toggle_real_mouse)
         self.floating_panel.sig_scroll.connect(self._on_panel_scroll)
         self.floating_panel.sig_stop_all.connect(self._on_emergency_stop)
-        self.floating_panel.sig_open_assistant.connect(self._on_ctrl_space_pressed)
+        self.floating_panel.sig_open_main.connect(self._on_open_main_window)
 
-        # Wire Floating Panel Phase 4 AI Cursor signals
+        # Wire Floating Panel Cursor signals
         self.floating_panel.sig_cursor_on.connect(self._on_ai_cursor_on)
         self.floating_panel.sig_cursor_off.connect(self._on_ai_cursor_off)
         self.floating_panel.sig_cursor_pause.connect(self._on_ai_cursor_pause)
         self.floating_panel.sig_cursor_resume.connect(self._on_ai_cursor_resume)
         self.floating_panel.sig_calibrate_cursor.connect(self._on_calibrate_requested)
         self.floating_panel.sig_recenter_cursor.connect(lambda: self._on_reset_requested(confirm=False))
-
-        # Initialize TaskManager (Phase 5 Autonomous Task Agent)
-        gemini_client = getattr(self.jadoo_worker, "gemini", None) if hasattr(self, "jadoo_worker") and self.jadoo_worker else None
-        self.task_manager = TaskManager(
-            gemini_client=gemini_client,
-            vision_worker=self.worker,
-            keyboard_controller=self.keyboard_controller,
-            parent=self,
-        )
-        if self.task_agent_widget:
-            self.task_agent_widget.task_manager = self.task_manager
-            self.task_agent_widget._connect_manager()
-
-        # Connect Task Agent signals to UI updates
-        self.task_manager.sig_status_changed.connect(self._on_task_status_changed)
-        self.task_manager.sig_task_completed.connect(self._on_task_completed)
-        self.task_manager.input_coordinator.sig_mode_changed.connect(self._on_input_ownership_mode_changed)
-
-        # Wire Floating Panel Phase 5 Task Agent signals
-        self.floating_panel.sig_submit_task.connect(self._on_submit_task)
-        self.floating_panel.sig_stop_task.connect(self._on_stop_task)
 
         # Initialize Dual Mouse Ownership button state
         self._update_ownership_buttons("MANUAL_MODE")
@@ -779,11 +849,6 @@ class MainWindow(QMainWindow):
         self.shortcut_dictation = QShortcut(QKeySequence("Ctrl+Shift+D"), self)
         self.shortcut_dictation.setContext(Qt.ShortcutContext.WindowShortcut)
         self.shortcut_dictation.activated.connect(self._on_toggle_dictation)
-
-        # Jadoo Assistant shortcut: Ctrl+Space
-        self.shortcut_ctrl_space = QShortcut(QKeySequence("Ctrl+Space"), self)
-        self.shortcut_ctrl_space.setContext(Qt.ShortcutContext.WindowShortcut)
-        self.shortcut_ctrl_space.activated.connect(self._on_ctrl_space_pressed)
 
         self.shortcut_esc = QShortcut(QKeySequence(Qt.Key.Key_Escape), self)
         self.shortcut_esc.setContext(Qt.ShortcutContext.WindowShortcut)
@@ -847,7 +912,7 @@ class MainWindow(QMainWindow):
 
     @Slot()
     def _on_stop_tracking(self) -> None:
-        if self.worker and self.worker.isRunning():
+        if self.worker:
             self.worker.stop_tracking()
             self.video_widget.clear_frame()
             self.control_bar.set_tracking_state(False)
@@ -881,10 +946,8 @@ class MainWindow(QMainWindow):
 
         if self.worker:
             self.worker.trigger_emergency_stop()
-        if self.jadoo_worker:
-            self.jadoo_worker.abort()
-        if hasattr(self, "task_manager") and self.task_manager:
-            self.task_manager.stop_task()
+        if self.input_coordinator:
+            self.input_coordinator.pause_all()
         if self.voice_worker and self.voice_worker.is_dictating:
             self.voice_worker.set_dictating(False)
         if hasattr(self, "floating_panel") and self.floating_panel:
@@ -1071,7 +1134,8 @@ class MainWindow(QMainWindow):
     def _on_voice_transcription(self, text: str, lang: str) -> None:
         """Handle new transcribed speech chunk."""
         self.voice_widget.append_text(text)
-        self.lbl_status.setText(f"Dictation [{lang}]: {text[:40]}...")
+        clean_text = (text or "").strip()
+        self.lbl_status.setText(f"Dictation [{lang}]: {clean_text[:40]}...")
 
     @Slot(str)
     def _on_voice_command(self, cmd_name: str) -> None:
@@ -1160,35 +1224,7 @@ class MainWindow(QMainWindow):
                 self._on_stop_tracking()
             self._speak_feedback("Stopped")
 
-        # 5. Autonomous Task Agent Actions
-        elif acc_cmd == AccessibilityCommand.START_TASK or norm_name in ("start_task", "run_task", "start_agent", "start_autonomous_mode"):
-            if hasattr(self, "task_manager") and self.task_manager:
-                if self.task_manager.current_plan:
-                    self.task_manager.start_task()
-                    self._speak_feedback("Autonomous mode started")
-                elif self.task_agent_widget and self.task_agent_widget.inp_instruction.text().strip():
-                    self.task_manager.submit_instruction(self.task_agent_widget.inp_instruction.text().strip())
-                    self.task_manager.start_task()
-                    self._speak_feedback("Autonomous mode started")
-
-        elif acc_cmd == AccessibilityCommand.PAUSE_TASK or norm_name in ("pause_task", "hold_task", "pause_the_agent"):
-            if hasattr(self, "task_manager") and self.task_manager:
-                self.task_manager.pause_task()
-                self._speak_feedback("Agent paused")
-
-        elif acc_cmd == AccessibilityCommand.RESUME_TASK or norm_name in ("resume_task", "continue_task", "resume_the_agent"):
-            if hasattr(self, "task_manager") and self.task_manager:
-                self.task_manager.resume_task()
-                self._speak_feedback("Agent resumed")
-
-        elif acc_cmd == AccessibilityCommand.STOP_TASK or norm_name in ("stop_task", "abort_task", "cancel_task", "stop_the_agent"):
-            if hasattr(self, "task_manager") and self.task_manager:
-                self.task_manager.stop_task()
-                self._speak_feedback("Agent stopped")
-                self.task_manager.stop_task()
-                self._speak_feedback("Task stopped")
-
-    # ---------------- AI Cursor Handlers (Phase 4) ---------------- #
+    # ---------------- AI Cursor Handlers ---------------- #
     @Slot()
     def _on_ai_cursor_on(self) -> None:
         """Start tracking and enable real mouse control."""
@@ -1252,41 +1288,9 @@ class MainWindow(QMainWindow):
             self.worker.update_dynamic_settings({"smoothing_strength": smooth})
         self.settings.save()
 
-    # ---------------- Task Agent Handlers (Phase 5) ---------------- #
-    @Slot(str)
-    def _on_submit_task(self, instruction: str) -> None:
-        """Submit a task to the Autonomous Task Agent."""
-        if hasattr(self, "task_manager") and self.task_manager:
-            self.task_manager.submit_instruction(instruction)
-            self.lbl_status.setText(f"Task Agent: Planning '{instruction[:30]}...'")
-
-    @Slot()
-    def _on_stop_task(self) -> None:
-        """Emergency stop the currently running task."""
-        if hasattr(self, "task_manager") and self.task_manager:
-            self.task_manager.stop_task()
-            self.lbl_status.setText("Task Agent: Stopped by user.")
-
-    def _on_task_status_changed(self, status: str) -> None:
-        if self.floating_panel:
-            self.floating_panel.update_task_status(status)
-        self.lbl_status.setText(f"Task Agent: {status}")
-
-    def _on_task_completed(self, report: dict) -> None:
-        if self.floating_panel:
-            self.floating_panel.update_task_status("COMPLETED")
-        summary = report.get("summary", "Done") if isinstance(report, dict) else str(report)
-        self.lbl_status.setText(f"Task Agent Completed: {summary[:50]}")
-        self._speak_feedback("Task completed successfully")
-
     def _speak_feedback(self, text: str) -> None:
         """Speak brief TTS audio confirmation if enabled in accessibility settings."""
-        if getattr(self.settings.accessibility, "tts_feedback", True):
-            if self.jadoo_worker and hasattr(self.jadoo_worker, "tts"):
-                try:
-                    self.jadoo_worker.tts.speak_async(text)
-                except Exception:
-                    pass
+        pass
 
     @Slot(bool)
     def _on_panel_toggle_dictation(self, active: bool) -> None:
@@ -1359,57 +1363,43 @@ class MainWindow(QMainWindow):
         if self.voice_worker:
             self.voice_worker.set_vad_threshold(thresh)
 
-    # ---------------- Jadoo Assistant Handlers ---------------- #
+    # ---------------- Input Ownership & Settings Handlers ---------------- #
     @Slot()
-    def _on_ctrl_space_pressed(self) -> None:
-        """Focus Jadoo query input when [Ctrl+Space] is pressed."""
-        self.tabs.setCurrentIndex(0)
-        if self.jadoo_widget:
-            self.jadoo_widget.focus_query_input()
-
-    @Slot(str, bool, bool)
-    def _on_jadoo_ask(self, query: str, include_screen: bool, is_rewrite: bool) -> None:
-        """Forward query to background JadooWorker."""
-        if self.jadoo_worker:
-            self.jadoo_worker.ask(query, include_screen=include_screen, is_rewrite=is_rewrite)
-
-    @Slot(str)
-    def _on_jadoo_insert_text(self, text: str) -> None:
-        """Inject Jadoo response into active external target window."""
-        if self.text_injector and text:
-            ok = self.text_injector.inject_text(text)
-            if ok:
-                self.lbl_status.setText(f"Inserted Jadoo response ({len(text)} chars) at cursor.")
+    def _on_open_main_window(self) -> None:
+        """Show and raise the main HeadMouseAI window."""
+        self.showNormal()
+        self.raise_()
+        self.activateWindow()
 
     @Slot(str)
     def _set_input_mode(self, mode_str: str) -> None:
         """User switched input ownership mode via button, voice, or shortcut."""
         logger.info(f"MainWindow setting input ownership mode: {mode_str}")
-        if hasattr(self, "task_manager") and self.task_manager:
-            self.task_manager.input_coordinator.set_mode(mode_str)
+        if hasattr(self, "input_coordinator") and self.input_coordinator:
+            self.input_coordinator.set_mode(mode_str)
         else:
             self._on_input_ownership_mode_changed(mode_str)
 
     @Slot(str)
     def _on_input_ownership_mode_changed(self, mode_str: str) -> None:
-        """Handle input ownership change emitted by InputOwnershipCoordinator."""
+        """Handle input ownership change."""
         clean_mode = mode_str.replace("_MODE", "")
         logger.info(f"Active input ownership mode updated: {clean_mode}")
 
         self._update_ownership_buttons(clean_mode)
         if hasattr(self, "card_mouse") and self.card_mouse:
-            cat = "OK" if "HEAD" in clean_mode else ("ACTIVE" if "AGENT" in clean_mode else ("WARNING" if "PAUSE" in clean_mode else "NORMAL"))
+            cat = "OK" if "HEAD" in clean_mode else ("WARNING" if "PAUSE" in clean_mode else "NORMAL")
             self.card_mouse.set_status(clean_mode, cat)
 
         if hasattr(self, "hdr_badge_mouse") and self.hdr_badge_mouse:
-            cat = "OK" if "HEAD" in clean_mode else ("ACTIVE" if "AGENT" in clean_mode else ("WARNING" if "PAUSE" in clean_mode else "NORMAL"))
+            cat = "OK" if "HEAD" in clean_mode else ("WARNING" if "PAUSE" in clean_mode else "NORMAL")
             self.hdr_badge_mouse.set_state(cat, clean_mode)
 
         if hasattr(self, "floating_panel") and self.floating_panel:
             self.floating_panel.update_mode_badge(clean_mode)
 
     def _update_ownership_buttons(self, active_mode: str) -> None:
-        """Highlight active ownership button with high-contrast Ink Wash styling."""
+        """Highlight active ownership button with tactile Claymorphism 3D styling."""
         if not hasattr(self, "_ownership_buttons"):
             return
 
@@ -1418,119 +1408,67 @@ class MainWindow(QMainWindow):
             is_active = (mode_key == mode_u) or (mode_key.replace("_MODE", "") == mode_u)
             if is_active:
                 if "PAUSE" in mode_key:
-                    bg = "#381318"
-                    border = "#B66F70"
-                    color = "#FCA5A5"
+                    bg = "#FEF2F2"
+                    border = "#FCA5A5"
+                    border_b = "#EF4444"
+                    color = "#DC2626"
                 elif "HEAD" in mode_key:
-                    bg = "#1A2520"
-                    border = "#89958C"
-                    color = "#E2E8F0"
-                elif "AGENT" in mode_key:
-                    bg = "#231F33"
-                    border = "#7C3AED"
-                    color = "#EDE9FE"
+                    bg = "#ECFDF5"
+                    border = "#A7F3D0"
+                    border_b = "#10B981"
+                    color = "#047857"
                 else:
-                    bg = "#2D3137"
-                    border = "#89958C"
-                    color = "#F2F0EA"
+                    bg = "#F8FAFC"
+                    border = "#CBD5E1"
+                    border_b = "#94A3B8"
+                    color = "#1E2229"
 
                 btn.setStyleSheet(f"""
                     QPushButton {{
                         background-color: {bg};
                         color: {color};
-                        border: 2px solid {border};
-                        border-radius: 6px;
+                        border: 1.5px solid {border};
+                        border-bottom: 3px solid {border_b};
+                        border-radius: 8px;
                         font-size: 11px;
                         font-weight: 800;
-                        padding: 2px 12px;
+                        padding: 4px 12px;
                     }}
                 """)
             else:
                 btn.setStyleSheet("""
                     QPushButton {{
-                        background-color: #17191C;
-                        color: #777F87;
-                        border: 1px solid #34383D;
-                        border-radius: 6px;
+                        background-color: #FFFFFF;
+                        color: #5B6275;
+                        border: 1px solid #DFE4F0;
+                        border-bottom: 3px solid #CBD5E1;
+                        border-radius: 8px;
                         font-size: 11px;
-                        font-weight: 600;
-                        padding: 2px 12px;
+                        font-weight: 700;
+                        padding: 4px 12px;
                     }}
                     QPushButton:hover {{
-                        background-color: #222529;
-                        color: #B9C0C7;
-                        border-color: #4E545D;
+                        background-color: #F1F5F9;
+                        color: #1E2229;
+                        border-color: #CBD5E1;
+                    }}
+                    QPushButton:pressed {{
+                        border-bottom: 1px solid #CBD5E1;
+                        margin-top: 2px;
                     }}
                 """)
-
-    @Slot(str)
-    def _on_wake_word_detected(self, query: str) -> None:
-        """Respond to 'Hey Jadoo' wake word event with computer task routing."""
-        logger.info(f"MainWindow received wake word event (query='{query}')")
-        self.tabs.setCurrentIndex(0)
-        clean_q = query.strip()
-        lower_q = clean_q.lower()
-
-        # Check if query is an action / computer-use task
-        action_prefixes = ("open ", "launch ", "search ", "google ", "calculate ", "create ", "make a folder ", "write ", "find ")
-        is_task = any(lower_q.startswith(p) for p in action_prefixes) or "on google" in lower_q or "in chrome" in lower_q or "leave application" in lower_q or "calculator" in lower_q
-
-        if is_task and hasattr(self, "task_manager") and self.task_manager:
-            logger.info(f"Routing wake query '{clean_q}' directly to TaskAgent")
-            if self.task_agent_widget:
-                self.task_agent_widget.inp_instruction.setText(clean_q)
-            self.task_manager.submit_instruction(clean_q)
-            self.task_manager.start_task()
-            self.lbl_status.setText(f"Jadoo TaskAgent executing: '{clean_q}'")
-            self._speak_feedback(f"Executing {clean_q[:30]}")
-            return
-
-        if self.jadoo_widget:
-            if clean_q:
-                self.jadoo_widget.inp_query.setText(clean_q)
-                self._on_jadoo_ask(clean_q, self.jadoo_widget.chk_screen.isChecked(), False)
-            else:
-                self.jadoo_widget.focus_query_input()
-        self.lbl_status.setText("Jadoo: Wake word detected! Listening...")
-
-    @Slot(str)
-    def _on_jadoo_status_changed(self, status: str) -> None:
-        """Update Jadoo status badge and widget state."""
-        if self.jadoo_widget:
-            self.jadoo_widget.set_status(status)
-        st_u = status.upper()
-        if "THINK" in st_u:
-            self.hdr_badge_jadoo.set_state("WARNING", "THINKING")
-        elif "ONLINE" in st_u:
-            self.hdr_badge_jadoo.set_state("OK", "JADOO ON")
-        else:
-            self.hdr_badge_jadoo.set_state("NORMAL", "JADOO IDLE")
-
-    @Slot(bool)
-    def _on_jadoo_speaking_state(self, speaking: bool) -> None:
-        """Half-duplex mic muting: pause voice capture while SAPI TTS is speaking."""
-        if self.voice_worker:
-            if speaking:
-                self.voice_worker.set_paused(True)
-            elif getattr(self.settings.voice, "enabled", True):
-                self.voice_worker.set_paused(False)
 
     @Slot(str)
     def _on_groq_key_changed(self, key: str) -> None:
         if self.voice_worker:
             self.voice_worker.set_groq_api_key(key)
-        mode = getattr(self.settings.jadoo, "stt_mode", "cloud_first") if hasattr(self.settings, "jadoo") else "cloud_first"
-        if mode == "offline":
+        stt_mode = getattr(self.settings.voice, "stt_mode", "cloud_first")
+        if stt_mode == "offline":
             self.voice_widget.set_engine("LOCAL WHISPER")
         elif not (self.voice_worker and self.voice_worker.whisper.groq_client.is_configured):
             self.voice_widget.set_engine("API KEY MISSING")
         else:
             self.voice_widget.set_engine("LOCAL WHISPER")
-
-    @Slot(str)
-    def _on_gemini_key_changed(self, key: str) -> None:
-        if self.jadoo_worker:
-            self.jadoo_worker.set_gemini_api_key(key)
 
     @Slot(str)
     def _on_stt_mode_changed(self, mode: str) -> None:
@@ -1543,24 +1481,18 @@ class MainWindow(QMainWindow):
         else:
             self.voice_widget.set_engine("LOCAL WHISPER")
 
-    @Slot(bool)
-    def _on_tts_toggled(self, enabled: bool) -> None:
-        if self.jadoo_worker:
-            self.jadoo_worker.set_tts_enabled(enabled)
-
     def cleanup(self) -> None:
         """Clean shutdown hook: ensures camera, audio, timers, and worker threads are safely stopped."""
+        self._is_closing = True
         logger.info("MainWindow cleaning up: shutting down workers...")
+        if hasattr(self, "_welcome_timer") and self._welcome_timer and self._welcome_timer.isActive():
+            self._welcome_timer.stop()
         if hasattr(self, "hotkey_timer") and self.hotkey_timer.isActive():
             self.hotkey_timer.stop()
-        if self.worker and self.worker.isRunning():
+        if self.worker:
             self.worker.stop_tracking()
         if self.voice_worker and self.voice_worker.isRunning():
             self.voice_worker.stop()
-        if self.jadoo_worker and self.jadoo_worker.isRunning():
-            self.jadoo_worker.stop()
-        if hasattr(self, "task_manager") and self.task_manager:
-            self.task_manager.cleanup()
         if hasattr(self, "floating_panel") and self.floating_panel:
             self.floating_panel.close()
 

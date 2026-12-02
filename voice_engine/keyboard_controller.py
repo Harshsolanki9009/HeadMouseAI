@@ -1,4 +1,4 @@
-"""Safe Keyboard Action Controller for Jadoo Accessibility System.
+"""Safe Keyboard Action Controller for HeadMouseAI Accessibility System.
 
 Translates accessibility commands into safe OS keyboard shortcuts and actions
 using PyAutoGUI with debouncing, error handling, and guardrails against

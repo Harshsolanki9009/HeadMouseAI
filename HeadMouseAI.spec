@@ -1,5 +1,5 @@
 # -*- mode: python ; coding: utf-8 -*-
-"""Optimized PyInstaller build specification for HeadMouseAI + Jadoo distribution."""
+"""Optimized PyInstaller build specification for HeadMouseAI distribution."""
 
 import os
 from PyInstaller.utils.hooks import collect_all, collect_data_files, collect_submodules
@@ -8,7 +8,6 @@ datas = [
     ('assets/models/face_landmarker.task', 'assets/models'),
     ('assets/models/whisper/*', 'assets/models/whisper'),
     ('assets/bin/whisper/*', 'assets/bin/whisper'),
-    ('assets/bin/agent-desktop/*', 'assets/bin/agent-desktop'),
     ('assets/graphics/*', 'assets/graphics'),
     ('assets/icons/*', 'assets/icons'),
     ('assets/images/*', 'assets/images'),
@@ -29,7 +28,6 @@ hiddenimports = [
     'toml',
     'ctypes',
     'psutil',
-    'requests',
     'PySide6.QtSvg',
     'PySide6.QtSvgWidgets',
     'mediapipe.tasks.python.vision.drawing_utils',

@@ -1,4 +1,4 @@
-"""Safe Unicode text injector for Jadoo Voice Engine.
+"""Safe Unicode text injector for HeadMouseAI Voice Engine.
 
 Injects speech-to-text output into active desktop controls via the Windows
 clipboard and synthetic paste (Ctrl+V), with automatic clipboard preservation
@@ -67,15 +67,35 @@ class TextInjector:
                 prev_clipboard = None
 
         try:
-            # 1. Set clipboard with new UTF-8 text
-            pyperclip.copy(text)
-            time.sleep(0.02)  # Short settling time for Windows clipboard
+            try:
+                import ctypes
+                u32 = ctypes.windll.user32
+                h_desk = u32.OpenDesktopW("Default", 0, False, 0x01FF)
+                if h_desk:
+                    u32.SetThreadDesktop(h_desk)
+            except Exception:
+                pass
 
-            # 2. Simulate Ctrl+V to paste into active window
-            pyautogui.hotkey("ctrl", "v")
+            chunks = [text[i : i + 4000] for i in range(0, len(text), 4000)] or [text]
+            for chunk in chunks:
+                # 1. Copy UTF-8 chunk with retry against transient Windows clipboard contention
+                for attempt in range(3):
+                    pyperclip.copy(chunk)
+                    time.sleep(0.035)
+                    try:
+                        pasted_buf = pyperclip.paste()
+                        if pasted_buf == chunk or not isinstance(pasted_buf, str):
+                            break
+                    except Exception:
+                        break
+                    if attempt < 2:
+                        time.sleep(0.04)
 
-            # 3. Allow target application to process paste event
-            time.sleep(self.paste_delay_s)
+                # 2. Simulate Ctrl+V to paste into active window
+                pyautogui.hotkey("ctrl", "v")
+
+                # 3. Allow target application to process paste event
+                time.sleep(self.paste_delay_s)
 
             logger.info(f"Injected dictation text ({len(text)} chars): '{text[:30]}...'")
             return True

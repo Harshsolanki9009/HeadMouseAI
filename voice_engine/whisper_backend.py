@@ -1,4 +1,4 @@
-"""Whisper.cpp inference wrapper for Jadoo Voice Engine.
+"""Whisper.cpp inference wrapper for HeadMouseAI Voice Engine.
 
 Executes local, offline speech-to-text inference using optimized whisper.cpp
 CPU binaries with thread capping (<= 2 threads), low process priority, and

@@ -1,4 +1,4 @@
-"""Audio capture and Voice Activity Detection (VAD) module for Jadoo Voice Engine.
+"""Audio capture and Voice Activity Detection (VAD) module for HeadMouseAI Voice Engine.
 
 Captures 16 kHz mono audio using sounddevice, performs real-time adaptive
 energy-based VAD to reject room/fan noise, and provides clean 16-bit PCM scaling.

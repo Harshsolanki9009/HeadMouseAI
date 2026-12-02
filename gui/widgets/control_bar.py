@@ -88,7 +88,7 @@ class ControlBarWidget(QWidget):
 
         # Shortcut Legend
         self.lbl_legend = QLabel("[F8/M] Mouse  ·  [F9] Stop  ·  [C] Calib  ·  [R] Reset")
-        self.lbl_legend.setStyleSheet("color: #A1A1AA; font-size: 11px; font-weight: 500;")
+        self.lbl_legend.setStyleSheet("color: #5B6275; font-size: 11px; font-weight: 700;")
         layout.addWidget(self.lbl_legend)
 
     def _on_toggle_tracking(self) -> None:

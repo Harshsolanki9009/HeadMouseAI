@@ -1,6 +1,6 @@
-"""Always-On-Top Floating Accessibility Control Panel for Jadoo.
+"""Always-On-Top Floating Accessibility Control Panel for HeadMouseAI.
 
-Provides a compact/expandable draggable overlay with 17 high-contrast accessible buttons,
+Provides a compact/expandable draggable overlay with accessible buttons,
 live mode indicators, and direct hands-free control via head mouse or physical click.
 """
 
@@ -15,7 +15,6 @@ from PySide6.QtWidgets import (
     QGridLayout,
     QHBoxLayout,
     QLabel,
-    QLineEdit,
     QPushButton,
     QScrollArea,
     QSizePolicy,
@@ -25,6 +24,22 @@ from PySide6.QtWidgets import (
 
 from config.settings import AppSettings, get_settings
 from gui.styles import (
+    CLAY_ACCENT_PRIMARY,
+    CLAY_BORDER,
+    CLAY_BORDER_BOTTOM,
+    CLAY_CANVAS,
+    CLAY_DANGER_BTN,
+    CLAY_DANGER_BTN_SHADOW,
+    CLAY_SUCCESS_BG,
+    CLAY_SUCCESS_BORDER,
+    CLAY_SUCCESS_TEXT,
+    CLAY_SURFACE,
+    CLAY_SURFACE_ALT,
+    CLAY_TEXT_PRIMARY,
+    CLAY_TEXT_SECONDARY,
+    CLAY_WARNING_BG,
+    CLAY_WARNING_BORDER,
+    CLAY_WARNING_TEXT,
     INK_CANVAS,
     INK_COOL_GRAY,
     INK_ELEVATED,
@@ -35,20 +50,21 @@ from gui.styles import (
     INK_SAGE_GRAY,
     INK_SILVER_GRAY,
     INK_SOFT_IVORY,
+    get_badge_stylesheet,
 )
 from utils.logger import logger
 from voice_engine.command_registry import AccessibilityCommand
-from voice_engine.mode_manager import JadooOperatingMode
+from voice_engine.mode_manager import OperatingMode
 
 
 class AccessibleButton(QPushButton):
-    """High-contrast, large-target button optimized for head-mouse clicking."""
+    """High-contrast, large-target button with tactile 3D Claymorphism styling."""
 
     def __init__(
         self,
         text: str,
         tooltip: str = "",
-        accent_color: str = INK_SOFT_IVORY,
+        accent_color: str = CLAY_ACCENT_PRIMARY,
         is_danger: bool = False,
         parent: Optional[QWidget] = None,
     ) -> None:
@@ -73,26 +89,30 @@ class AccessibleButton(QPushButton):
 
     def _apply_style(self) -> None:
         if self.is_danger:
-            bg = "#5A2324" if self._is_active_state else "#3B1819"
-            border = INK_MUTED_CRIMSON
-            text_color = INK_PURE_WHITE
-            hover_bg = "#6E2D2E"
+            bg = "#EF4444"
+            border = "#DC2626"
+            border_bottom = "#B91C1C"
+            text_color = "#FFFFFF"
+            hover_bg = "#DC2626"
         elif self._is_active_state:
-            bg = INK_COOL_GRAY
-            border = INK_SOFT_IVORY
-            text_color = INK_SOFT_IVORY
-            hover_bg = INK_ELEVATED
+            bg = "#6366F1"
+            border = "#4F46E5"
+            border_bottom = "#3730A3"
+            text_color = "#FFFFFF"
+            hover_bg = "#4F46E5"
         else:
-            bg = INK_GRAPHITE
-            border = INK_COOL_GRAY
-            text_color = INK_SOFT_IVORY
-            hover_bg = INK_ELEVATED
+            bg = "#FFFFFF"
+            border = "#DFE4F0"
+            border_bottom = "#CBD5E1"
+            text_color = "#1E2229"
+            hover_bg = "#F8FAFC"
 
         self.setStyleSheet(f"""
             QPushButton {{
                 background-color: {bg};
                 color: {text_color};
-                border: 2px solid {border};
+                border: 1px solid {border};
+                border-bottom: 3px solid {border_bottom};
                 border-radius: 8px;
                 padding: 6px 6px;
                 font-size: 12px;
@@ -101,14 +121,14 @@ class AccessibleButton(QPushButton):
             }}
             QPushButton:hover {{
                 background-color: {hover_bg};
-                border-color: {self.accent_color};
+                border-color: #94A3B8;
             }}
             QPushButton:pressed {{
-                background-color: {INK_CANVAS};
-                border-color: {INK_SILVER_GRAY};
+                border-bottom: 1px solid {border_bottom};
+                margin-top: 2px;
             }}
             QPushButton:focus {{
-                border: 2px solid {INK_SOFT_IVORY};
+                border: 2px solid {CLAY_ACCENT_PRIMARY};
                 outline: none;
             }}
         """)
@@ -124,19 +144,15 @@ class FloatingControlPanel(QWidget):
     sig_toggle_mouse = Signal()                  # Toggle head mouse
     sig_scroll = Signal(int)                     # Scroll amount (+120 or -120)
     sig_stop_all = Signal()                      # Stop all / Emergency stop
-    sig_open_assistant = Signal()                # Focus or trigger Gemini assistant
+    sig_open_main = Signal()                     # Raise/focus HeadMouseAI main window
 
-    # Phase 4 AI Cursor signals
+    # Cursor control signals
     sig_cursor_on = Signal()
     sig_cursor_off = Signal()
     sig_cursor_pause = Signal()
     sig_cursor_resume = Signal()
     sig_calibrate_cursor = Signal()
     sig_recenter_cursor = Signal()
-
-    # Phase 5 Task Agent signals
-    sig_submit_task = Signal(str)
-    sig_stop_task = Signal()
 
     def __init__(
         self,
@@ -154,7 +170,7 @@ class FloatingControlPanel(QWidget):
         )
         self.setWindowFlags(flags)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, False)
-        self.setWindowTitle("Jadoo Floating Control Panel")
+        self.setWindowTitle("HeadMouseAI Floating Control Panel")
 
         # Internal state
         self._is_compact: bool = self.settings.accessibility.compact_mode
@@ -163,7 +179,7 @@ class FloatingControlPanel(QWidget):
         self._is_dictating: bool = False
         self._mouse_enabled: bool = False
         self._cursor_paused: bool = False
-        self._current_mode: JadooOperatingMode = JadooOperatingMode.WAKE_LISTENING
+        self._current_mode: OperatingMode = OperatingMode.WAKE_LISTENING
 
         self._init_ui()
         self._restore_geometry()
@@ -173,9 +189,10 @@ class FloatingControlPanel(QWidget):
         self.setObjectName("FloatingPanel")
         self.setStyleSheet(f"""
             QWidget#FloatingPanel {{
-                background-color: {INK_CANVAS};
-                border: 2px solid {INK_COOL_GRAY};
-                border-radius: 12px;
+                background-color: {CLAY_CANVAS};
+                border: 2px solid {CLAY_BORDER};
+                border-bottom: 4px solid {CLAY_BORDER_BOTTOM};
+                border-radius: 14px;
             }}
         """)
 
@@ -187,8 +204,9 @@ class FloatingControlPanel(QWidget):
         self.header_frame = QFrame()
         self.header_frame.setStyleSheet(f"""
             QFrame {{
-                background-color: {INK_GRAPHITE};
-                border: 1px solid {INK_COOL_GRAY};
+                background-color: {CLAY_SURFACE};
+                border: 1px solid {CLAY_BORDER};
+                border-bottom: 2px solid {CLAY_BORDER_BOTTOM};
                 border-radius: 8px;
                 padding: 2px 6px;
             }}
@@ -199,20 +217,12 @@ class FloatingControlPanel(QWidget):
 
         # Drag handle icon / Title
         self.lbl_title = QLabel("✦ HEADMOUSE AI")
-        self.lbl_title.setStyleSheet(f"color: {INK_SOFT_IVORY}; font-size: 11px; font-weight: 800; letter-spacing: 0.5px;")
+        self.lbl_title.setStyleSheet(f"color: {CLAY_TEXT_PRIMARY}; font-size: 11px; font-weight: 800; letter-spacing: 0.5px;")
         h_layout.addWidget(self.lbl_title)
 
         # Live Operating Mode Badge
         self.lbl_mode_badge = QLabel("LISTENING")
-        self.lbl_mode_badge.setStyleSheet(f"""
-            background-color: #1A211D;
-            color: {INK_SAGE_GRAY};
-            border: 1px solid {INK_SAGE_GRAY};
-            border-radius: 4px;
-            padding: 2px 6px;
-            font-size: 10px;
-            font-weight: 800;
-        """)
+        self.lbl_mode_badge.setStyleSheet(get_badge_stylesheet("ACTIVE"))
         h_layout.addWidget(self.lbl_mode_badge)
 
         h_layout.addStretch(1)
@@ -221,16 +231,17 @@ class FloatingControlPanel(QWidget):
         self.btn_toggle_compact = QPushButton("▲" if not self._is_compact else "▼")
         self.btn_toggle_compact.setToolTip("Toggle Compact Mode")
         self.btn_toggle_compact.setFixedSize(24, 24)
-        self.btn_toggle_compact.setStyleSheet("""
-            QPushButton {
-                background-color: #1E222D;
-                color: #E2E8F0;
-                border: 1px solid #333A4A;
-                border-radius: 4px;
-                font-weight: 900;
+        self.btn_toggle_compact.setStyleSheet(f"""
+            QPushButton {{
+                background-color: {CLAY_SURFACE};
+                color: {CLAY_TEXT_PRIMARY};
+                border: 1px solid #CBD5E1;
+                border-bottom: 2px solid #94A3B8;
+                border-radius: 6px;
+                font-weight: 800;
                 font-size: 11px;
-            }
-            QPushButton:hover { background-color: #3B4252; }
+            }}
+            QPushButton:hover {{ background-color: #F8FAFC; }}
         """)
         self.btn_toggle_compact.clicked.connect(self.toggle_compact_mode)
         h_layout.addWidget(self.btn_toggle_compact)
@@ -241,13 +252,14 @@ class FloatingControlPanel(QWidget):
         self.btn_close.setFixedSize(24, 24)
         self.btn_close.setStyleSheet("""
             QPushButton {
-                background-color: #1E222D;
+                background-color: #FEF2F2;
                 color: #EF4444;
-                border: 1px solid #333A4A;
-                border-radius: 4px;
-                font-weight: 900;
+                border: 1px solid #FECACA;
+                border-bottom: 2px solid #FCA5A5;
+                border-radius: 6px;
+                font-weight: 800;
             }
-            QPushButton:hover { background-color: #991B1B; color: #FFFFFF; }
+            QPushButton:hover { background-color: #EF4444; color: #FFFFFF; }
         """)
         self.btn_close.clicked.connect(self.hide)
         h_layout.addWidget(self.btn_close)
@@ -350,21 +362,18 @@ class FloatingControlPanel(QWidget):
         self.btn_stop_all.clicked.connect(self._on_stop_all_clicked)
         grid.addWidget(self.btn_stop_all, 8, 0, 1, 2)
 
-        # Button 17: Open Jadoo Assistant
-        self.btn_assistant = AccessibleButton("Open Jadoo Assistant ✦", "Open AI assistant panel")
-        self.btn_assistant.clicked.connect(lambda: self.sig_open_assistant.emit())
-        grid.addWidget(self.btn_assistant, 9, 0, 1, 2)
+        # Button 17: Open HeadMouseAI Main Window
+        self.btn_open_main = AccessibleButton("Open HeadMouseAI ✦", "Open HeadMouseAI main dashboard")
+        self.btn_open_main.clicked.connect(lambda: self.sig_open_main.emit())
+        grid.addWidget(self.btn_open_main, 9, 0, 1, 2)
 
-        # ---- AI Cursor (HeadMouseAI) Section ----
-        hdr_cursor = QLabel("— AI CURSOR (HEADMOUSEAI) —")
-        hdr_cursor.setStyleSheet("color: #C4B5FD; font-size: 10px; font-weight: 800; padding-top: 6px;")
+        # ---- Head Mouse Controls Section ----
+        hdr_cursor = QLabel("— HEAD MOUSE CONTROLS —")
+        hdr_cursor.setStyleSheet("color: #4338CA; font-size: 10px; font-weight: 800; padding-top: 6px;")
         grid.addWidget(hdr_cursor, 10, 0)
 
         self.lbl_cursor_badge = QLabel("OFF")
-        self.lbl_cursor_badge.setStyleSheet("""
-            background-color: #1E2330; color: #94A3B8; border: 1px solid #334155;
-            border-radius: 4px; padding: 1px 6px; font-size: 9px; font-weight: 800;
-        """)
+        self.lbl_cursor_badge.setStyleSheet(get_badge_stylesheet("OFF"))
         grid.addWidget(self.lbl_cursor_badge, 10, 1)
 
         self.btn_ai_cursor_on = AccessibleButton("Cursor ON", "Start HeadMouseAI cursor")
@@ -386,38 +395,6 @@ class FloatingControlPanel(QWidget):
         self.btn_ai_cursor_calib = AccessibleButton("Calibrate Neutral Center [C]", "Run neutral calibration")
         self.btn_ai_cursor_calib.clicked.connect(self.sig_calibrate_cursor.emit)
         grid.addWidget(self.btn_ai_cursor_calib, 13, 0, 1, 2)
-
-        # ---- Autonomous Task Agent Section ----
-        hdr_task = QLabel("— AUTONOMOUS TASK AGENT —")
-        hdr_task.setStyleSheet("color: #6EE7B7; font-size: 10px; font-weight: 800; padding-top: 6px;")
-        grid.addWidget(hdr_task, 14, 0)
-
-        self.lbl_task_badge = QLabel("IDLE")
-        self.lbl_task_badge.setStyleSheet("""
-            background-color: #1E2330; color: #94A3B8; border: 1px solid #334155;
-            border-radius: 4px; padding: 1px 6px; font-size: 9px; font-weight: 800;
-        """)
-        grid.addWidget(self.lbl_task_badge, 14, 1)
-
-        self.inp_panel_task = QLineEdit()
-        self.inp_panel_task.setPlaceholderText("Task: e.g. Open Notepad and type...")
-        self.inp_panel_task.setFixedHeight(34)
-        self.inp_panel_task.setStyleSheet("""
-            QLineEdit {
-                background-color: #0E1017; color: #FFF; border: 1px solid #333A4A;
-                border-radius: 6px; padding: 0 8px; font-size: 11px;
-            }
-        """)
-        self.inp_panel_task.returnPressed.connect(self._on_submit_task_clicked)
-        grid.addWidget(self.inp_panel_task, 15, 0, 1, 2)
-
-        self.btn_panel_run_task = AccessibleButton("Run Task", "Execute automated task")
-        self.btn_panel_run_task.clicked.connect(self._on_submit_task_clicked)
-        grid.addWidget(self.btn_panel_run_task, 16, 0)
-
-        self.btn_panel_stop_task = AccessibleButton("Stop Task (F9)", "Emergency Stop Task", is_danger=True)
-        self.btn_panel_stop_task.clicked.connect(self.sig_stop_task.emit)
-        grid.addWidget(self.btn_panel_stop_task, 16, 1)
 
         # Scroll area wrapping expanded container
         self.scroll_area = QScrollArea()
@@ -558,30 +535,13 @@ class FloatingControlPanel(QWidget):
         self.lbl_mode_badge.setText(mode_u[:11])
 
         if "HEAD" in mode_u or "NOSE" in mode_u:
-            self.lbl_mode_badge.setStyleSheet(f"""
-                background-color: #1A2520; color: {INK_SAGE_GRAY};
-                border: 1px solid {INK_SAGE_GRAY}; border-radius: 4px; padding: 2px 6px; font-weight: 800; font-size: 10px;
-            """)
-        elif "AGENT" in mode_u or "AUTO" in mode_u:
-            self.lbl_mode_badge.setStyleSheet("""
-                background-color: #1F1F2B; color: #C4B5FD;
-                border: 1px solid #7C3AED; border-radius: 4px; padding: 2px 6px; font-weight: 800; font-size: 10px;
-            """)
+            self.lbl_mode_badge.setStyleSheet(get_badge_stylesheet("ACTIVE"))
         elif "PAUSE" in mode_u or "STOP" in mode_u:
-            self.lbl_mode_badge.setStyleSheet(f"""
-                background-color: #291516; color: {INK_MUTED_CRIMSON};
-                border: 1px solid {INK_MUTED_CRIMSON}; border-radius: 4px; padding: 2px 6px; font-weight: 800; font-size: 10px;
-            """)
+            self.lbl_mode_badge.setStyleSheet(get_badge_stylesheet("ERROR"))
         elif "DICTAT" in mode_u:
-            self.lbl_mode_badge.setStyleSheet(f"""
-                background-color: #24201A; color: {INK_MUTED_AMBER};
-                border: 1px solid {INK_MUTED_AMBER}; border-radius: 4px; padding: 2px 6px; font-weight: 800; font-size: 10px;
-            """)
+            self.lbl_mode_badge.setStyleSheet(get_badge_stylesheet("WARNING"))
         else:
-            self.lbl_mode_badge.setStyleSheet(f"""
-                background-color: {INK_GRAPHITE}; color: {INK_SILVER_GRAY};
-                border: 1px solid {INK_COOL_GRAY}; border-radius: 4px; padding: 2px 6px; font-weight: 800; font-size: 10px;
-            """)
+            self.lbl_mode_badge.setStyleSheet(get_badge_stylesheet("NORMAL"))
 
     @Slot()
     def _on_quick_typing_clicked(self) -> None:
@@ -606,17 +566,9 @@ class FloatingControlPanel(QWidget):
             self.btn_ai_cursor_pause.set_active_state(False)
             self.sig_cursor_resume.emit()
 
-    @Slot()
-    def _on_submit_task_clicked(self) -> None:
-        """Submit text from panel task input to Task Agent."""
-        task_text = self.inp_panel_task.text().strip()
-        if task_text:
-            self.sig_submit_task.emit(task_text)
-            self.inp_panel_task.clear()
-
     @Slot(str)
     def update_ai_cursor_status(self, status_str: str) -> None:
-        """Update AI Cursor status badge in panel."""
+        """Update cursor status badge in panel."""
         st = status_str.upper()
         self.lbl_cursor_badge.setText(st)
         if "ACTIVE" in st or "ON" in st:
@@ -636,32 +588,6 @@ class FloatingControlPanel(QWidget):
             """)
         else:
             self.lbl_cursor_badge.setStyleSheet("""
-                background-color: #1E2330; color: #94A3B8; border: 1px solid #334155;
-                border-radius: 4px; padding: 1px 6px; font-size: 9px; font-weight: 800;
-            """)
-
-    @Slot(str)
-    def update_task_status(self, status_str: str) -> None:
-        """Update Task Agent status badge in panel."""
-        st = status_str.upper()
-        self.lbl_task_badge.setText(st)
-        if "RUNNING" in st or "ACTIVE" in st or "EXECUTING" in st:
-            self.lbl_task_badge.setStyleSheet("""
-                background-color: #064E3B; color: #6EE7B7; border: 1px solid #059669;
-                border-radius: 4px; padding: 1px 6px; font-size: 9px; font-weight: 800;
-            """)
-        elif "PAUSED" in st or "WAITING" in st or "CONFIRM" in st:
-            self.lbl_task_badge.setStyleSheet("""
-                background-color: #78350F; color: #FCD34D; border: 1px solid #D97706;
-                border-radius: 4px; padding: 1px 6px; font-size: 9px; font-weight: 800;
-            """)
-        elif "FAILED" in st or "ERROR" in st or "STOPPED" in st:
-            self.lbl_task_badge.setStyleSheet("""
-                background-color: #7F1D1D; color: #FCA5A5; border: 1px solid #DC2626;
-                border-radius: 4px; padding: 1px 6px; font-size: 9px; font-weight: 800;
-            """)
-        else:
-            self.lbl_task_badge.setStyleSheet("""
                 background-color: #1E2330; color: #94A3B8; border: 1px solid #334155;
                 border-radius: 4px; padding: 1px 6px; font-size: 9px; font-weight: 800;
             """)

@@ -11,11 +11,6 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QImage
 from PySide6.QtWidgets import QApplication, QWidget
 
-# Ensure QApplication instance exists for widget testing
-app = QApplication.instance()
-if app is None:
-    app = QApplication([])
-
 from config.settings import AppSettings
 from gui.main_window import MainWindow
 from gui.widgets.control_bar import ControlBarWidget
@@ -40,7 +35,7 @@ def test_resource_locator():
     assert icon_path.is_file(), f"Icon must exist at {icon_path}"
 
 
-def test_video_widget():
+def test_video_widget(qapp):
     """Verify VideoWidget lifecycle, frame updates, and telemetry banners."""
     vw = VideoWidget()
     assert vw.minimumWidth() >= 480
@@ -67,7 +62,7 @@ def test_video_widget():
     assert vw._current_image is None
 
 
-def test_status_badge():
+def test_status_badge(qapp):
     """Verify StatusBadge semantic styling."""
     badge = StatusBadge("TEST")
     badge.set_state("OK", "ACTIVE")
@@ -80,7 +75,7 @@ def test_status_badge():
     assert "FFFBEB" in badge.styleSheet() or "D97706" in badge.styleSheet()
 
 
-def test_telemetry_cards():
+def test_telemetry_cards(qapp):
     """Verify TelemetryCardsWidget updates all metrics without error."""
     tc = TelemetryCardsWidget()
     tc.update_telemetry({
@@ -119,7 +114,7 @@ def test_telemetry_cards():
     assert tc.badge_teeth.text() == "SHOWN"
 
 
-def test_control_bar():
+def test_control_bar(qapp):
     """Verify ControlBarWidget toggles and signal emissions."""
     bar = ControlBarWidget()
     events = []
@@ -142,7 +137,7 @@ def test_control_bar():
     assert "EMERGENCY" in events
 
 
-def test_settings_tab():
+def test_settings_tab(qapp):
     """Verify SettingsTabWidget slider changes emit dynamic settings diffs."""
     tab = SettingsTabWidget()
     changes = []
@@ -170,24 +165,27 @@ def test_vision_worker_safety_controls():
         assert not worker.mouse_controller.is_mouse_down
 
 
-def test_main_window_lifecycle():
+def test_main_window_lifecycle(qapp):
     """Verify MainWindow initializes tabs, widgets, and shuts down safely."""
     with patch("core.camera.cv2.VideoCapture"), \
          patch("core.face_landmarker.tasks.vision.FaceLandmarker.create_from_options"), \
          patch("voice_engine.audio_capture.AudioRecorder.start"):
         win = MainWindow()
-        assert win.tabs.count() == 4
+        assert win.tabs.count() == 3
         assert win.video_widget is not None
         assert win.telemetry_widget is not None
         assert win.control_bar is not None
         assert win.settings_tab is not None
-        assert win.jadoo_widget is not None
+        assert win.ai_cursor_widget is not None
+        assert win.input_coordinator is not None
 
         # Clean close
         win.close()
+        win.deleteLater()
+        qapp.processEvents()
 
 
-def test_splash_screen():
+def test_splash_screen(qapp):
     """Verify Obsidian Chrome SplashScreen initializes, updates status text, animates, and closes safely."""
     splash = SplashScreen()
     assert splash.width() == 620
@@ -215,10 +213,13 @@ def test_splash_screen():
     assert splash._fade_out_anim is not None
 
     splash.close()
+    splash.deleteLater()
     target.close()
+    target.deleteLater()
+    qapp.processEvents()
 
 
-def test_video_widget_blurred_background():
+def test_video_widget_blurred_background(qapp):
     """Verify VideoWidget pre-caches blurred background for pillarbox filling."""
     vw = VideoWidget()
     img = QImage(640, 480, QImage.Format.Format_RGB888)
@@ -235,7 +236,7 @@ def test_video_widget_blurred_background():
     assert vw._cached_bg_image is None
 
 
-def test_welcome_dialog():
+def test_welcome_dialog(qapp):
     """Verify WelcomeDialog lifecycle, preferences, and signal emission."""
     from gui.dialogs.welcome_dialog import WelcomeDialog
 
@@ -251,7 +252,7 @@ def test_welcome_dialog():
     assert settings.gui.first_launch_done is True
 
 
-def test_keyboard_focus_and_tab_order():
+def test_keyboard_focus_and_tab_order(qapp):
     """Priority 1: Verify interactive controls have keyboard focus policies and proper tab order."""
     bar = ControlBarWidget()
     assert bar.btn_toggle_tracking.focusPolicy() == Qt.FocusPolicy.StrongFocus
@@ -266,7 +267,7 @@ def test_keyboard_focus_and_tab_order():
     assert settings_tab.slider_smooth.focusPolicy() == Qt.FocusPolicy.StrongFocus
 
 
-def test_calibration_wizard_camera_preview():
+def test_calibration_wizard_camera_preview(qapp):
     """Priority 1: Verify compact live camera preview embedded in CalibrationWizard."""
     from gui.dialogs.calibration_wizard import CalibrationCameraPreview, CalibrationWizard
 
@@ -293,14 +294,20 @@ def test_calibration_wizard_camera_preview():
     wizard._on_frame_ready(test_img)
     assert wizard.cam_preview_step1._current_image is not None
 
+    preview.close()
+    preview.deleteLater()
     wizard.close()
+    wizard.deleteLater()
+    qapp.processEvents()
 
 
-def test_reset_confirmation_dialog():
+def test_reset_confirmation_dialog(qapp):
     """Priority 1: Verify reset action prompts confirmation before wiping state."""
     from PySide6.QtWidgets import QMessageBox
 
-    with patch("core.camera.cv2.VideoCapture"), patch("core.face_landmarker.tasks.vision.FaceLandmarker.create_from_options"):
+    with patch("core.camera.cv2.VideoCapture"), \
+         patch("core.face_landmarker.tasks.vision.FaceLandmarker.create_from_options"), \
+         patch("voice_engine.audio_capture.AudioRecorder.start"):
         win = MainWindow()
 
         # Mock nose tracker reset
@@ -317,11 +324,15 @@ def test_reset_confirmation_dialog():
             win.worker.nose_tracker.reset.assert_called_once()
 
         win.close()
+        win.deleteLater()
+        qapp.processEvents()
 
 
-def test_tabular_numerals_styling():
+def test_tabular_numerals_styling(qapp):
     """Priority 1: Verify dynamic telemetry labels use monospace/tabular fonts."""
-    with patch("core.camera.cv2.VideoCapture"), patch("core.face_landmarker.tasks.vision.FaceLandmarker.create_from_options"):
+    with patch("core.camera.cv2.VideoCapture"), \
+         patch("core.face_landmarker.tasks.vision.FaceLandmarker.create_from_options"), \
+         patch("voice_engine.audio_capture.AudioRecorder.start"):
         win = MainWindow()
         assert "Consolas" in win.lbl_dash_fps.styleSheet() or "monospace" in win.lbl_dash_fps.styleSheet()
         assert "Consolas" in win.lbl_dash_inf.styleSheet() or "monospace" in win.lbl_dash_inf.styleSheet()
@@ -332,6 +343,8 @@ def test_tabular_numerals_styling():
         tc = win.telemetry_widget
         assert "Consolas" in tc.lbl_eyebrows.styleSheet() or "monospace" in tc.lbl_eyebrows.styleSheet()
         win.close()
+        win.deleteLater()
+        qapp.processEvents()
 
 
 

@@ -1,5 +1,16 @@
-opencv-python-headless==5.0.0.93
-numpy==2.5.4
-pyautogui==0.9.54
-PySide6==6.9.1
-mediapipe==0.10.14
+# HeadMouseAI Core Dependencies (Tested on Windows 10/11, Python 3.12 - 3.14)
+PySide6>=6.9.0,<7.0.0
+opencv-python>=4.10.0
+mediapipe>=0.10.14
+numpy>=2.0.0,<3.0.0
+PyAutoGUI>=0.9.54
+pillow>=11.0.0
+pyperclip>=1.9.0
+toml>=0.10.2
+
+# Voice Engine & System Telemetry
+sounddevice>=0.5.0
+psutil>=6.0.0
+
+# Automated Testing
+pytest>=8.0.0

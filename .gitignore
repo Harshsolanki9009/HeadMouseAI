@@ -5,8 +5,8 @@ __pycache__/
 *.so
 .Python
 build/
-develop-eggs/
 dist/
+develop-eggs/
 downloads/
 eggs/
 .eggs/
@@ -19,24 +19,28 @@ wheels/
 share/python-wheels/
 *.egg-info/
 .installed.pth
-.eggs/
 pip-wheel-metadata/
 *.egg
 MANIFEST
+.pytest_cache/
 
-# Virtual environment
+# Virtual environments
 .venv/
+.venv_poc/
 venv/
 ENV/
 
-# IDE
+# IDE & Agent runtime caches
 .idea/
 .vscode/
+.agent/
+.appdata/
+.claude/
 *.swp
 *.swo
 *~
 
-# OS files
+# OS artifacts
 Thumbs.db
 Desktop.ini
 Documents/
@@ -44,36 +48,52 @@ Downloads/
 AppData/
 ntuser.*
 
-# Logs
+# Logs, conversation histories, & debug dumps
 logs/
+convo_history/
 headmouse.log
 *.log
+scratch/*
+!scratch/asr_candidates/
+scratch/asr_candidates/*
+!scratch/asr_candidates/*.py
+!scratch/asr_candidates/*.md
+!scratch/asr_candidates/*.txt
+!scratch/asr_candidates/*.json
+!scratch/asr_candidates/results/
+scratch/asr_candidates/results/*
+!scratch/asr_candidates/results/*.json
+!scratch/asr_candidates/test_audio/
+scratch/asr_candidates/test_audio/*
+!scratch/asr_candidates/test_audio/manifest.json
 scratch_ui/
 
-# Models (downloaded MediaPipe and Whisper models)
+# Downloaded MediaPipe / Whisper / Experimental ASR binaries & weights
 assets/models/*.task
 assets/models/whisper/
 assets/bin/
+*.onnx
+*.cact
+*.ort
+*.safetensors
 
-# Test artifacts
+# Temporary screenshots & build caches
 .coverage
 htmlcov/
 .tox/
-scratch/
-.agent/
 *.bak
 assets/debug_*.png
 assets/screenshot_phase*.png
 assets/test_write.png
-TODAY_STATUS.md
-benchmark_results.json
 screenshots_premium/
 screenshots_redesign/
+TODAY_STATUS.md
+benchmark_results.json
 
-# TOML generated settings
+# Generated user configuration (contains user API keys / window positions)
 config.toml
 
-# Environment & Credentials
+# Environment variables & Credentials (NEVER commit secrets)
 .env
 *.env
 .env.*

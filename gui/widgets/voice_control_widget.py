@@ -1,4 +1,4 @@
-"""Jadoo Voice Subsystem UI Control Widget for HeadMouseAI.
+"""Voice Subsystem UI Control Widget for HeadMouseAI.
 
 Provides a unified interface for offline speech-to-text dictation,
 live microphone level visualization, command status, and safe Unicode
@@ -52,8 +52,8 @@ class VoiceControlWidget(QFrame):
 
     def _init_ui(self) -> None:
         self.setStyleSheet(
-            "QFrame#voice_control_card { background-color: #181A1F; border: 1px solid #2E323A; "
-            "border-radius: 8px; padding: 10px; }"
+            "QFrame#voice_control_card { background-color: #FFFFFF; border: 1px solid #DFE4F0; "
+            "border-bottom: 3px solid #D0D7E7; border-radius: 12px; padding: 10px; }"
         )
 
         v_layout = QVBoxLayout(self)
@@ -70,12 +70,12 @@ class VoiceControlWidget(QFrame):
 
         title_layout = QVBoxLayout()
         title_layout.setSpacing(1)
-        lbl_title = QLabel("Jadoo Voice Engine")
-        lbl_title.setStyleSheet("font-size: 13px; font-weight: 700; color: #F5F5F5; letter-spacing: -0.2px;")
+        lbl_title = QLabel("Voice Control & Dictation")
+        lbl_title.setStyleSheet("font-size: 13px; font-weight: 800; color: #1E2229; letter-spacing: -0.2px;")
         title_layout.addWidget(lbl_title)
 
         self.lbl_subtitle = QLabel("Hybrid Cloud & Offline STT | Hindi • English • Hinglish")
-        self.lbl_subtitle.setStyleSheet("font-size: 11px; color: #A1A1AA; font-weight: 500;")
+        self.lbl_subtitle.setStyleSheet("font-size: 11px; color: #5B6275; font-weight: 500;")
         title_layout.addWidget(self.lbl_subtitle)
         hdr_layout.addLayout(title_layout)
 
@@ -100,14 +100,14 @@ class VoiceControlWidget(QFrame):
         self.combo_language.addItem("Hindi (hi)", "hi")
         self.combo_language.addItem("Hinglish (Hindi + English)", "hinglish")
         self.combo_language.addItem("Auto Detect", "auto")
-        self.combo_language.setFixedHeight(26)
+        self.combo_language.setFixedHeight(28)
         self.combo_language.setStyleSheet(
-            "QComboBox { background-color: #202226; color: #F5F5F5; border: 1px solid #2E323A; "
-            "border-radius: 4px; padding: 2px 8px; font-size: 11px; font-weight: 500; min-width: 135px; }"
-            "QComboBox:disabled { color: #52525B; border-color: #27272A; background-color: #18191C; }"
+            "QComboBox { background-color: #FFFFFF; color: #1E2229; border: 1px solid #CBD5E1; "
+            "border-bottom: 2px solid #94A3B8; border-radius: 6px; padding: 2px 8px; font-size: 11px; font-weight: 600; min-width: 135px; }"
+            "QComboBox:disabled { color: #94A3B8; border-color: #E2E8F0; background-color: #F1F5F9; }"
             "QComboBox::drop-down { border: none; width: 18px; }"
-            "QComboBox QAbstractItemView { background-color: #181A1F; color: #F5F5F5; border: 1px solid #2E323A; "
-            "selection-background-color: #2E323A; font-size: 11px; }"
+            "QComboBox QAbstractItemView { background-color: #FFFFFF; color: #1E2229; border: 1px solid #CBD5E1; "
+            "selection-background-color: #EEF2FF; selection-color: #4338CA; font-size: 11px; }"
         )
         self.combo_language.currentIndexChanged.connect(self._on_combo_language_changed)
         strip_layout.addWidget(self.combo_language)
@@ -120,7 +120,7 @@ class VoiceControlWidget(QFrame):
         strip_layout.addStretch(1)
 
         lbl_engine_title = QLabel("Engine:")
-        lbl_engine_title.setStyleSheet("font-size: 11px; font-weight: 600; color: #71717A;")
+        lbl_engine_title.setStyleSheet("font-size: 11px; font-weight: 700; color: #5B6275;")
         strip_layout.addWidget(lbl_engine_title)
 
         self.badge_engine = StatusBadge("LOCAL WHISPER")
@@ -134,7 +134,7 @@ class VoiceControlWidget(QFrame):
         level_layout.setSpacing(8)
 
         lbl_mic = QLabel("Mic:")
-        lbl_mic.setStyleSheet("font-size: 11px; font-weight: 600; color: #71717A; font-family: Consolas, monospace;")
+        lbl_mic.setStyleSheet("font-size: 11px; font-weight: 700; color: #5B6275; font-family: Consolas, monospace;")
         level_layout.addWidget(lbl_mic)
 
         self.level_bar = QProgressBar()
@@ -143,16 +143,15 @@ class VoiceControlWidget(QFrame):
         self.level_bar.setTextVisible(False)
         self.level_bar.setFixedHeight(6)
         self.level_bar.setStyleSheet(
-            "QProgressBar { background-color: #202226; border: 1px solid #2E323A; border-radius: 3px; }"
-            "QProgressBar::chunk { background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #059669, stop:1 #10B981); "
-            "border-radius: 2px; }"
+            "QProgressBar { background-color: #E2E8F0; border: 1px solid #CBD5E1; border-radius: 3px; }"
+            "QProgressBar::chunk { background: #10B981; border-radius: 2px; }"
         )
         level_layout.addWidget(self.level_bar, 1)
 
         self.lbl_level_pct = QLabel("0%")
         self.lbl_level_pct.setFixedWidth(35)
         self.lbl_level_pct.setStyleSheet(
-            "font-size: 10px; color: #71717A; font-family: Consolas, monospace; font-weight: 600;"
+            "font-size: 10px; color: #5B6275; font-family: Consolas, monospace; font-weight: 700;"
         )
         level_layout.addWidget(self.lbl_level_pct)
 
@@ -168,9 +167,9 @@ class VoiceControlWidget(QFrame):
         self.txt_preview.setMaximumHeight(85)
         self.txt_preview.setMinimumHeight(60)
         self.txt_preview.setStyleSheet(
-            "QPlainTextEdit { background-color: #121316; border: 1px solid #2E323A; border-radius: 6px; "
-            "color: #F5F5F5; font-size: 12px; line-height: 1.4; padding: 6px; selection-background-color: #3F434C; }"
-            "QPlainTextEdit:focus { border: 1px solid #A7B0BC; }"
+            "QPlainTextEdit { background-color: #F8FAFC; border: 1px solid #DFE4F0; border-bottom: 2px solid #CBD5E1; "
+            "border-radius: 8px; color: #1E2229; font-size: 12px; line-height: 1.4; padding: 6px; }"
+            "QPlainTextEdit:focus { border: 2px solid #6366F1; }"
         )
         v_layout.addWidget(self.txt_preview)
 
@@ -179,41 +178,45 @@ class VoiceControlWidget(QFrame):
         btn_layout.setSpacing(8)
 
         self.btn_toggle_dictation = QPushButton("▶ Start Dictation [Ctrl+Shift+D]")
-        self.btn_toggle_dictation.setFixedHeight(30)
+        self.btn_toggle_dictation.setFixedHeight(32)
         self.btn_toggle_dictation.setStyleSheet(
-            "QPushButton { background-color: #064E3B; color: #6EE7B7; border: 1px solid #059669; "
-            "border-radius: 6px; font-size: 12px; font-weight: 600; padding: 4px 14px; }"
-            "QPushButton:hover { background-color: #065F46; border-color: #10B981; color: #A7F3D0; }"
+            "QPushButton { background-color: #10B981; color: #FFFFFF; border: 1px solid #059669; "
+            "border-bottom: 3px solid #047857; border-radius: 8px; font-size: 12px; font-weight: 700; padding: 4px 14px; }"
+            "QPushButton:hover { background-color: #059669; }"
+            "QPushButton:pressed { border-bottom: 1px solid #047857; margin-top: 2px; }"
         )
         self.btn_toggle_dictation.clicked.connect(self._on_toggle_dictation_clicked)
         btn_layout.addWidget(self.btn_toggle_dictation, 2)
 
         self.btn_insert = QPushButton("Insert at Cursor")
-        self.btn_insert.setFixedHeight(30)
+        self.btn_insert.setFixedHeight(32)
         self.btn_insert.setStyleSheet(
-            "QPushButton { background-color: #202226; color: #E4E4E7; border: 1px solid #2E323A; "
-            "border-radius: 6px; font-size: 12px; font-weight: 600; padding: 4px 12px; }"
-            "QPushButton:hover { background-color: #292C32; border-color: #3F434C; color: #FFFFFF; }"
+            "QPushButton { background-color: #FFFFFF; color: #1E2229; border: 1px solid #CBD5E1; "
+            "border-bottom: 3px solid #94A3B8; border-radius: 8px; font-size: 12px; font-weight: 700; padding: 4px 12px; }"
+            "QPushButton:hover { background-color: #F8FAFC; }"
+            "QPushButton:pressed { border-bottom: 1px solid #94A3B8; margin-top: 2px; }"
         )
         self.btn_insert.clicked.connect(self._on_insert_clicked)
         btn_layout.addWidget(self.btn_insert, 1)
 
         self.btn_copy = QPushButton("Copy")
-        self.btn_copy.setFixedHeight(30)
+        self.btn_copy.setFixedHeight(32)
         self.btn_copy.setStyleSheet(
-            "QPushButton { background-color: #202226; color: #A1A1AA; border: 1px solid #2E323A; "
-            "border-radius: 6px; font-size: 11px; font-weight: 600; padding: 4px 10px; }"
-            "QPushButton:hover { background-color: #292C32; color: #F5F5F5; }"
+            "QPushButton { background-color: #FFFFFF; color: #5B6275; border: 1px solid #CBD5E1; "
+            "border-bottom: 3px solid #94A3B8; border-radius: 8px; font-size: 11px; font-weight: 700; padding: 4px 10px; }"
+            "QPushButton:hover { background-color: #F8FAFC; color: #1E2229; }"
+            "QPushButton:pressed { border-bottom: 1px solid #94A3B8; margin-top: 2px; }"
         )
         self.btn_copy.clicked.connect(self._on_copy_clicked)
         btn_layout.addWidget(self.btn_copy)
 
         self.btn_clear = QPushButton("Clear")
-        self.btn_clear.setFixedHeight(30)
+        self.btn_clear.setFixedHeight(32)
         self.btn_clear.setStyleSheet(
-            "QPushButton { background-color: #202226; color: #A1A1AA; border: 1px solid #2E323A; "
-            "border-radius: 6px; font-size: 11px; font-weight: 600; padding: 4px 10px; }"
-            "QPushButton:hover { background-color: #292C32; color: #F87171; }"
+            "QPushButton { background-color: #FFFFFF; color: #5B6275; border: 1px solid #CBD5E1; "
+            "border-bottom: 3px solid #94A3B8; border-radius: 8px; font-size: 11px; font-weight: 700; padding: 4px 10px; }"
+            "QPushButton:hover { background-color: #FEF2F2; color: #EF4444; }"
+            "QPushButton:pressed { border-bottom: 1px solid #94A3B8; margin-top: 2px; }"
         )
         self.btn_clear.clicked.connect(self.clear_text)
         btn_layout.addWidget(self.btn_clear)

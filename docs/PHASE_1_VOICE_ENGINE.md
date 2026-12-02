@@ -1,21 +1,20 @@
-# HeadMouseAI + Jadoo — Phase 1: Jadoo Voice Engine Subsystem
+# HeadMouseAI — Phase 1: Voice Engine Subsystem
 
 **Document Version:** 1.3.0  
 **Phase:** Phase 1 — Offline & Hybrid Voice Engine (with Manual Language Selection & Accuracy Tuning)  
 **Target Environment:** Windows 10 / 11 x64 (Intel Core i3-6100, 2 physical cores, 4 threads, 8 GB RAM)  
-**Verification Baseline:** 237 Automated Tests Passing (163 Existing Core Tests + 24 Jadoo Assistant Tests + 28 Voice Engine Tests + 22 Voice Accuracy & Language Tests)  
 **Date:** November 2026  
 
 ---
 
 ## 1. Executive Summary & Objective
 
-The **Jadoo Voice Engine** is a high-performance, hybrid cloud and 100% offline speech-to-text and voice command subsystem engineered for **HeadMouseAI**. It empowers users with hands-free multilingual dictation (Hindi, English, Hinglish) and voice-activated desktop control.
+The **HeadMouseAI Voice Engine** is a high-performance, hybrid cloud and 100% offline speech-to-text and voice command subsystem engineered for **HeadMouseAI**. It empowers users with hands-free multilingual dictation (Hindi, English, Hinglish) and voice-activated desktop control.
 
 ### Core Objectives Delivered
 1. **Manual Language Selection:** A dedicated language selector on both the dashboard voice panel and the settings tab allowing users to explicitly select **Auto Detect**, **Hindi (hi)**, **English (en)**, or **Hinglish (Hindi + English mixed)** before starting dictation.
-2. **Hinglish Multilingual Decoding Strategy:** Whisper does not provide an ISO language code for `hinglish`. Passing `hinglish` causes whisper-cli and Groq API to throw fatal errors. Jadoo handles Hinglish using an intelligent conditioning prompt (`"Hindi and English mixed speech, Hinglish conversation: Haan, main theek hoon, but aaj meeting attend nahi kar sakta."`) combined with multilingual auto-detection (`-l auto`), enabling accurate code-switched transcription without forced English phonetics or unwanted translation.
-3. **Raw Speech Preservation (No Rewriting):** Voice typing transcribes the user's spoken words verbatim. Hindi is output in Devanagari Hindi, English in English, and Hinglish in Hinglish. Dictation is never translated, summarized, or rephrased by an LLM during voice typing. (AI rewriting is strictly an independent, user-triggered feature via Jadoo Assistant).
+2. **Hinglish Multilingual Decoding Strategy:** Whisper does not provide an ISO language code for `hinglish`. Passing `hinglish` causes whisper-cli and Groq API to throw fatal errors. HeadMouseAI handles Hinglish using an intelligent conditioning prompt (`"Hindi and English mixed speech, Hinglish conversation: Haan, main theek hoon, but aaj meeting attend nahi kar sakta."`) combined with multilingual auto-detection (`-l auto`), enabling accurate code-switched transcription without forced English phonetics or unwanted translation.
+3. **Raw Speech Preservation (No Rewriting):** Voice typing transcribes the user's spoken words verbatim. Hindi is output in Devanagari Hindi, English in English, and Hinglish in Hinglish. Dictation is never translated, summarized, or rephrased by an LLM during voice typing.
 4. **Engine Status Visibility:** Live dashboard status badge clearly displays whether speech was processed by **Cloud Whisper (Groq)** or **Local Whisper (whisper.cpp)**, updating dynamically if an offline fallback occurs.
 5. **Acoustic & VAD Enhancements:**
    - **Short Word Recognition:** Decreased `min_speech_duration_s` from 0.45s to 0.22s so single-syllable commands and words ("Yes", "No", "Stop", "Haan", "Wait") are recognized cleanly instead of dropped.
@@ -210,7 +209,7 @@ The Voice Engine UI integrates into HeadMouseAI's Obsidian Chrome interface:
 A fourth status badge (`self.hdr_badge_voice`) is added to the top navigation header alongside Camera, Tracking, and Mouse badges, providing instant system-wide status visibility.
 
 ### 7.3 Settings Tab Controls
-A dedicated **Jadoo Voice Engine** configuration group in `gui/widgets/settings_tab.py`:
+A dedicated **Voice Engine Settings** configuration group in `gui/widgets/settings_tab.py`:
 - **Microphone Selector:** Enumerates all host microphones dynamically via `AudioDeviceManager`, offering "Auto-Select (Best Hardware Microphone)" as the default which prefers physical hardware mics over virtual devices (Iriun, Stereo Mix).
 - **VAD Sensitivity Preset & Slider:** Dropdown offering `Medium (Default)`, `Low (Noisy Room)`, and `High (Quiet Room)`, backed by a live Energy Gate threshold slider (0.005 to 0.100) dynamically synced to `VoiceWorker`.
 - **Whisper Model Dropdown:** Switch between `ggml-tiny.bin` and `ggml-base.bin`.

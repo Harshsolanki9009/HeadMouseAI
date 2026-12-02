@@ -40,14 +40,6 @@ from voice_engine.whisper_backend import WhisperBackend, clean_whisper_text
 # Fixtures & Helpers
 # ------------------------------------------------------------------------------
 
-@pytest.fixture(scope="session")
-def qapp():
-    """Shared QApplication fixture for GUI widget tests."""
-    app = QApplication.instance()
-    if app is None:
-        app = QApplication([])
-    yield app
-
 
 def generate_test_wav_bytes(duration_s: float = 0.5, freq: float = 300.0, sample_rate: int = 16000) -> bytes:
     """Generate valid 16-bit 16 kHz mono PCM WAV bytes with a continuous sine tone."""
@@ -73,24 +65,24 @@ class TestDefaultModeAndConfiguration:
     def test_default_stt_mode_is_cloud_first(self) -> None:
         """AppSettings default stt_mode must be 'cloud_first'."""
         settings = AppSettings()
-        assert settings.jadoo.stt_mode == "cloud_first"
+        assert settings.voice.stt_mode == "cloud_first"
         assert len(settings.validate()) == 0
 
     def test_config_toml_stt_mode_is_cloud_first(self) -> None:
         """config.toml must specify stt_mode = 'cloud_first'."""
         assert SETTINGS_FILE.is_file(), "config.toml must exist"
         data = toml.load(str(SETTINGS_FILE))
-        assert "jadoo" in data
-        assert data["jadoo"].get("stt_mode") == "cloud_first"
+        assert "voice" in data
+        assert data["voice"].get("stt_mode") == "cloud_first"
 
     def test_settings_validation_stt_modes(self) -> None:
         """AppSettings accepts 'cloud_first', 'auto', 'offline', 'cloud' and rejects invalid modes."""
         settings = AppSettings()
         for valid_mode in ("cloud_first", "auto", "offline", "cloud"):
-            settings.jadoo.stt_mode = valid_mode
+            settings.voice.stt_mode = valid_mode
             assert len(settings.validate()) == 0
 
-        settings.jadoo.stt_mode = "unsupported_mode"
+        settings.voice.stt_mode = "unsupported_mode"
         errs = settings.validate()
         assert any("stt mode" in e.lower() for e in errs)
 
@@ -511,10 +503,14 @@ class TestUIStatusIndicatorsAndProviderSelection:
 
     def test_main_window_initial_engine_badge_when_key_missing(self, qapp) -> None:
         """When API key is missing at launch, MainWindow displays 'API KEY MISSING'."""
-        with patch.dict(os.environ, {}, clear=True), patch("ai_provider.groq_stt.resolve_groq_api_key", return_value=""):
+        with patch.dict(os.environ, {}, clear=True), \
+             patch("ai_provider.groq_stt.resolve_groq_api_key", return_value=""), \
+             patch("core.camera.cv2.VideoCapture"), \
+             patch("core.face_landmarker.tasks.vision.FaceLandmarker.create_from_options"), \
+             patch("voice_engine.audio_capture.AudioRecorder.start"):
             settings = AppSettings()
-            settings.jadoo.stt_mode = "cloud_first"
-            settings.jadoo.groq_api_key = ""
+            settings.voice.stt_mode = "cloud_first"
+            settings.voice.groq_api_key = ""
 
             win = MainWindow(settings)
             try:
@@ -522,3 +518,4 @@ class TestUIStatusIndicatorsAndProviderSelection:
             finally:
                 win.cleanup()
                 win.deleteLater()
+                qapp.processEvents()

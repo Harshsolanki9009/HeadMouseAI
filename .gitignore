@@ -71,6 +71,7 @@ scratch_ui/
 # Downloaded MediaPipe / Whisper / Experimental ASR binaries & weights
 assets/models/*.task
 assets/models/whisper/
+assets/models/asr/
 assets/bin/
 *.onnx
 *.cact

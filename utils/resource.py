@@ -77,6 +77,19 @@ def get_model_path(model_filename: str = "face_landmarker.task") -> Path:
     return p1
 
 
+def get_asr_models_dir() -> Path:
+    """Return the base directory for offline non-Whisper ASR model assets."""
+    return get_resource_path(Path("assets") / "models" / "asr")
+
+
+def get_asr_model_dir(engine_subdir: str) -> Path:
+    """Resolve a specific offline ASR engine model directory under assets/models/asr/."""
+    clean = str(engine_subdir).strip().strip("/\\")
+    if not clean:
+        return get_asr_models_dir()
+    return get_asr_models_dir() / clean
+
+
 def get_config_path(config_name: str = "config.toml") -> Path:
     """Locate config.toml, prioritizing user editable file next to executable."""
     if getattr(sys, "frozen", False):

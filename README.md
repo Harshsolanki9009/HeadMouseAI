@@ -30,6 +30,10 @@
 ### 3. Voice Control & Multilingual Dictation
 - **Hybrid Cloud & Local STT**: Uses local `whisper.cpp` offline inference (`assets/bin/whisper/`) and optional Groq Cloud Whisper (`GROQ_API_KEY`) for English, Hindi, and Hinglish dictation and strict allowlisted voice commands.
 
+### 4. Isolated Browser Agent (Optional)
+- **Browser Use Integration**: Accessible from the `🌐 Browser Agent` header button (`gui/dialogs/browser_agent_dialog.py`, `ai_provider/browser_agent.py`), running tasks inside an isolated temporary Chromium session (personal browser profiles are never accessed).
+- **Safety & Responsive Panel**: Separates Task Input, Execution Status, Live Activity, and Final Result, with explicit pre-launch and consequential-action confirmation prompts plus instant **Stop** cancellation.
+
 ---
 
 ## Hardware & Software Prerequisites
@@ -67,9 +71,15 @@ python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-### 4. Optional: Configure Groq API Key for Cloud STT
-HeadMouseAI works 100% offline with local `whisper.cpp`. To optionally enable fast Groq Cloud Whisper STT:
-1. Copy `.env.example` to `.env` and add `GROQ_API_KEY=gsk_...`, or enter it under **Settings -> Voice Engine Settings** inside the app.
+To also enable the optional **Browser Agent** (`browser-use`):
+```powershell
+pip install -r requirements-browser-agent.txt
+```
+
+### 4. Optional: Configure API Keys (Cloud STT & Browser Agent)
+HeadMouseAI works 100% offline with local `whisper.cpp`.
+- **Voice Typing (Optional Cloud STT):** Copy `.env.example` to `.env` and add `GROQ_API_KEY=gsk_...`, or enter it under **Settings -> Voice Engine Settings**.
+- **Browser Agent (Optional):** Set one of `GEMINI_API_KEY` (or `GOOGLE_API_KEY`), `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, or `BROWSER_USE_API_KEY` in environment variables, `.env`, Windows Registry, or Windows Credential Manager (`keyring` service `HeadMouseAI`).
 > **Security Note:** Never commit `.env` or `config.toml` with real keys to Git. Both files are excluded in `.gitignore`.
 
 ---

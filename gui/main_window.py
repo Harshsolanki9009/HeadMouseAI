@@ -154,6 +154,7 @@ class MainWindow(QMainWindow):
         self.keyboard_controller: KeyboardActionController = KeyboardActionController()
         self.input_coordinator: Optional[InputOwnershipCoordinator] = None
         self.floating_panel: Optional[FloatingControlPanel] = None
+        self._browser_agent_dialog: Optional[QWidget] = None
         self._prev_f8: bool = False
         self._prev_f9: bool = False
         self._last_f8_trigger_time: float = 0.0
@@ -185,8 +186,8 @@ class MainWindow(QMainWindow):
         hdr = QWidget()
         hdr.setObjectName("header_widget")
         hdr_layout = QHBoxLayout(hdr)
-        hdr_layout.setContentsMargins(16, 8, 16, 8)
-        hdr_layout.setSpacing(10)
+        hdr_layout.setContentsMargins(12, 8, 12, 8)
+        hdr_layout.setSpacing(6)
 
         # Brand Icon
         lbl_logo = QLabel()
@@ -207,10 +208,11 @@ class MainWindow(QMainWindow):
 
         lbl_subtitle = QLabel("Hands-Free Vision Mouse • Facial Gestures • Accessibility Control")
         lbl_subtitle.setStyleSheet("font-size: 11px; color: #5B6275; font-weight: 600;")
+        lbl_subtitle.setMinimumWidth(0)
+        from PySide6.QtWidgets import QSizePolicy
+        lbl_subtitle.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         title_box.addWidget(lbl_subtitle)
-        hdr_layout.addLayout(title_box)
-
-        hdr_layout.addStretch(1)
+        hdr_layout.addLayout(title_box, 1)
 
         # Quick-Trigger Button for Always-On-Top Floating HUD Panel
         self.btn_header_hud = QPushButton("✦ Floating HUD")
@@ -224,10 +226,10 @@ class MainWindow(QMainWindow):
                 border: 1px solid #C7D2FE;
                 border-bottom: 2px solid #A5B4FC;
                 border-radius: 8px;
-                padding: 4px 14px;
+                padding: 4px 10px;
                 font-size: 11px;
                 font-weight: 700;
-                letter-spacing: 0.3px;
+                letter-spacing: 0.2px;
             }
             QPushButton:hover {
                 background-color: #E0E7FF;
@@ -241,21 +243,51 @@ class MainWindow(QMainWindow):
         self.btn_header_hud.clicked.connect(self._toggle_floating_panel_visibility)
         hdr_layout.addWidget(self.btn_header_hud)
 
+        # Quick-Trigger Button for Isolated Browser Agent Panel
+        self.btn_header_browser_agent = QPushButton("🌐 Browser Agent")
+        self.btn_header_browser_agent.setToolTip("Open Isolated Browser Agent Automation Panel")
+        self.btn_header_browser_agent.setFixedHeight(30)
+        self.btn_header_browser_agent.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_header_browser_agent.setStyleSheet("""
+            QPushButton {
+                background-color: #F8FAFC;
+                color: #1E2229;
+                border: 1px solid #DFE4F0;
+                border-bottom: 2px solid #CBD5E1;
+                border-radius: 8px;
+                padding: 4px 10px;
+                font-size: 11px;
+                font-weight: 700;
+                letter-spacing: 0.2px;
+            }
+            QPushButton:hover {
+                background-color: #EEF2FF;
+                border-color: #A5B4FC;
+                color: #4338CA;
+            }
+            QPushButton:pressed {
+                border-bottom: 1px solid #A5B4FC;
+                margin-top: 2px;
+            }
+        """)
+        self.btn_header_browser_agent.clicked.connect(self._toggle_browser_agent_dialog)
+        hdr_layout.addWidget(self.btn_header_browser_agent)
+
         # Quick Status Pills in Header
         self.hdr_badge_camera = StatusBadge("OFFLINE")
-        self.hdr_badge_camera.setFixedWidth(86)
+        self.hdr_badge_camera.setFixedWidth(78)
         hdr_layout.addWidget(self.hdr_badge_camera)
 
         self.hdr_badge_tracking = StatusBadge("STOPPED")
-        self.hdr_badge_tracking.setFixedWidth(86)
+        self.hdr_badge_tracking.setFixedWidth(78)
         hdr_layout.addWidget(self.hdr_badge_tracking)
 
         self.hdr_badge_mouse = StatusBadge("MANUAL")
-        self.hdr_badge_mouse.setFixedWidth(92)
+        self.hdr_badge_mouse.setFixedWidth(84)
         hdr_layout.addWidget(self.hdr_badge_mouse)
 
         self.hdr_badge_voice = StatusBadge("VOICE: IDLE")
-        self.hdr_badge_voice.setFixedWidth(96)
+        self.hdr_badge_voice.setFixedWidth(92)
         hdr_layout.addWidget(self.hdr_badge_voice)
 
         main_layout.addWidget(hdr)
@@ -1317,6 +1349,22 @@ class MainWindow(QMainWindow):
             else:
                 self.floating_panel.show()
 
+    @Slot()
+    def _toggle_browser_agent_dialog(self) -> None:
+        """Open or bring to front the isolated Browser Agent panel."""
+        if self._browser_agent_dialog is None:
+            from gui.dialogs.browser_agent_dialog import BrowserAgentDialog
+
+            self._browser_agent_dialog = BrowserAgentDialog(self)
+        if self._browser_agent_dialog.isVisible():
+            self._browser_agent_dialog.raise_()
+            self._browser_agent_dialog.activateWindow()
+        else:
+            self._browser_agent_dialog.refresh_provider_status()
+            self._browser_agent_dialog.show()
+            self._browser_agent_dialog.raise_()
+            self._browser_agent_dialog.activateWindow()
+
     @Slot(bool)
     def _on_settings_panel_toggled(self, checked: bool) -> None:
         if self.floating_panel:
@@ -1495,6 +1543,9 @@ class MainWindow(QMainWindow):
             self.voice_worker.stop()
         if hasattr(self, "floating_panel") and self.floating_panel:
             self.floating_panel.close()
+        if hasattr(self, "_browser_agent_dialog") and self._browser_agent_dialog:
+            self._browser_agent_dialog.shutdown_agent()
+            self._browser_agent_dialog.close()
 
     def closeEvent(self, event: QCloseEvent) -> None:
         """Clean shutdown hook: ensures camera and held mouse buttons are safely released."""
